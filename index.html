@@ -669,7 +669,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.11 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.12 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -1716,6 +1716,9 @@ async function addEmployee(name, dept){
   const e = { id: uid(), name: name, dept: (dept||"").trim(), active: true };
   employees.push(e);
   saveEmployees();
+  // v3.3.12: karyawan baru harus langsung terlihat di pilihan Absen — bersihkan
+  // filter cari (kalau kotak cari masih berisi teks lama, nama baru terfilter & hilang)
+  document.getElementById("fEmpSearch").value = "";
   fillEmployeeSelect(document.getElementById("fEmpSearch").value);
   renderEmpList();
   renderDeptFilter();
@@ -1754,6 +1757,9 @@ function setEmployeeActive(id, active){
   if(!e) return;
   e.active = active;
   saveEmployees();
+  // v3.3.12: karyawan yang diaktifkan lagi harus langsung terlihat di pilihan —
+  // bersihkan filter cari (kasus sama seperti tambah karyawan)
+  if(active) document.getElementById("fEmpSearch").value = "";
   fillEmployeeSelect(document.getElementById("fEmpSearch").value);
   renderEmpList();
   renderDeptFilter();
