@@ -10,7 +10,7 @@
 <style>
 /* ============ VARIABEL & TEMA ============ */
 :root{
-  --bg:#FFF6F9; --bg2:#FDEDF3; --card:#FFFFFF; --text:#3A2A32; --muted:#8A6E78;
+  --bg:#FFF6F9; --bg2:#FDEDF3; --card:rgba(255,255,255,.92); --text:#3A2A32; --muted:#8A6E78;
   --pink:#E58AA8; --pink-dark:#C75B7A; --pink-soft:#FADBE7; --pink-pale:#FDEFF4;
   --accent:#C75B7A; --border:#F0D3DE; --shadow:0 4px 18px rgba(199,91,122,.10);
   --green:#2E7D4F; --green-bg:#D9EEDF; --orange:#B26A00; --orange-bg:#FCEBD2;
@@ -19,7 +19,7 @@
   --input-bg:#FFF9FB; --nav-bg:#FFFFFF; --radius:16px; --radius-sm:10px;
 }
 [data-theme="dark"]{
-  --bg:#241A1F; --bg2:#2E2027; --card:#33242C; --text:#F5E6EC; --muted:#B89AA6;
+  --bg:#241A1F; --bg2:#2E2027; --card:rgba(51,36,44,.92); --text:#F5E6EC; --muted:#B89AA6;
   --pink:#E58AA8; --pink-dark:#E58AA8; --pink-soft:#4A2F3B; --pink-pale:#3A2830;
   --accent:#E58AA8; --border:#4A323D; --shadow:0 4px 18px rgba(0,0,0,.35);
   --green:#7BCB9B; --green-bg:#234534; --orange:#F0B45C; --orange-bg:#4A3418;
@@ -78,16 +78,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--pink); box-shadow:0 0
 textarea{resize:vertical; min-height:64px}
 .row{display:flex; gap:10px}
 .row>*{flex:1; min-width:0}
-.input-group{display:flex; gap:8px; align-items:stretch}
-.input-group input{flex:1}
+.input-group{display:flex; gap:8px; align-items:stretch; flex-wrap:nowrap}
+.input-group input{flex:1; min-width:0}
 .btn-now{flex-shrink:0; padding:0 14px; border-radius:12px; border:1.5px solid var(--pink);
-  background:var(--pink-soft); color:var(--pink-dark); font-weight:700; font-size:14px}
+  background:var(--pink-soft); color:var(--pink-dark); font-weight:700; font-size:14px; white-space:nowrap}
+/* v3.3.5: Jam masuk & pulang ditumpuk vertikal lebar penuh — input jam + tombol "Sekarang" tak pernah tumpuk */
+.time-stack{display:flex; flex-direction:column}
+.time-stack>*{min-width:0}
+label.upload-btn{display:block; text-align:center; cursor:pointer}
 .btn{display:block; width:100%; padding:14px; border:none; border-radius:14px; font-size:16px; font-weight:700;
   background:var(--pink); color:#fff; box-shadow:0 3px 10px rgba(199,91,122,.30); margin-top:16px}
 .btn:active{transform:scale(.98)}
 .btn-secondary{background:var(--pink-soft); color:var(--pink-dark); box-shadow:none}
 [data-theme="dark"] .btn-secondary{background:#FADBE7; color:#7A2340; font-weight:700}
-.btn-ghost{background:transparent; color:var(--accent); box-shadow:none; border:1.5px solid var(--pink)}
+/* v3.3.5: .btn.btn-ghost (spesifisitas lebih tinggi dari .btn gradient di seksi Barbie)
+   supaya background transparan tidak kalah — dulu tombol Reset jadi pink solid + teks pink muda */
+.btn.btn-ghost{background:var(--card); color:#A83A5E; box-shadow:none; border:1.5px solid var(--pink)} /* #A83A5E = pink gelap, kontras 6,12:1 di putih (pink-dark #C75B7A hanya 4,03:1) */
+[data-theme="dark"] .btn.btn-ghost{background:#FADBE7; color:#7A2340; border-color:#E58AA8}
 .btn-danger{background:#C0392B; box-shadow:0 3px 10px rgba(192,57,43,.3)}
 .btn-small{width:auto; display:inline-block; padding:9px 16px; font-size:14px; margin-top:0}
 .btn:disabled{opacity:.5; cursor:not-allowed}
@@ -189,9 +196,9 @@ input[type="range"]{width:100%; accent-color:var(--pink)}
 
 /* ============ DEKORASI ============ */
 #decorBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:contain; background-repeat:no-repeat;
-  background-position:center; opacity:.15}
+  background-position:center; opacity:.30}
 #pageBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:cover; background-position:center top;
-  background-repeat:no-repeat; opacity:.20}
+  background-repeat:no-repeat; opacity:.45}
 #headerDecor{height:44px; width:44px; object-fit:contain; flex-shrink:0; pointer-events:none}
 #splash{position:fixed; inset:0; z-index:300; background:var(--bg); display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:14px; transition:opacity .5s ease}
@@ -339,7 +346,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       </div>
 
       <div id="timeFields">
-        <div class="row">
+        <div class="time-stack">
           <div>
             <label for="fIn">Jam masuk</label>
             <div class="input-group">
@@ -355,6 +362,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
             </div>
           </div>
         </div>
+        <p class="small muted" style="margin-top:6px">🕐 Format 24 jam — jam 6 sore = 18:00, jam 6 pagi = 06:00.</p>
         <div class="small muted" id="durPreview" style="margin-top:8px"></div>
       </div>
 
@@ -528,9 +536,20 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <label for="eName">Nama karyawan</label>
       <input type="text" id="eName" placeholder="Nama lengkap">
       <label for="eDept">Bagian / departemen</label>
-      <input type="text" id="eDept" placeholder="Contoh: Produksi">
+      <select id="eDept"></select>
       <button class="btn" id="btnAddEmp">＋ Tambah Karyawan</button>
       <div id="empList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏭 Daftar Bagian</h2>
+      <p class="muted small">Bagian dipakai di formulir karyawan &amp; filter Rekap. Ubah nama memperbarui semua karyawan &amp; absen lama.</p>
+      <label for="dName">Nama bagian baru</label>
+      <div class="input-group">
+        <input type="text" id="dName" placeholder="Contoh: Packing">
+        <button class="btn btn-small" id="btnAddDept" style="white-space:nowrap">＋ Tambah</button>
+      </div>
+      <div id="deptList" style="margin-top:14px"></div>
     </div>
 
     <div class="card">
@@ -557,8 +576,10 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <p class="muted small">Pilih tema — langsung terpasang. Posisi & ukuran bisa diubah di bawah.</p>
       <div id="presetThemeGrid" class="preset-grid"></div>
       <div id="decorPlaceholder"></div>
-      <label for="decorUpload">Upload gambar (bisa beberapa)</label>
-      <input type="file" id="decorUpload" accept="image/*" multiple>
+      <label>Upload gambar (bisa beberapa)</label>
+      <input type="file" id="decorUpload" accept="image/*" multiple class="hidden">
+      <label for="decorUpload" class="btn btn-secondary upload-btn">📷 Pilih Gambar</label>
+      <p class="small muted" id="decorUploadStatus" style="margin-top:8px">Belum ada file dipilih.</p>
       <div id="decorThumbs" class="chip-row" style="margin-top:10px"></div>
       <label for="decorPos">Posisi gambar</label>
       <select id="decorPos">
@@ -603,7 +624,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.4 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.5 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -661,6 +682,25 @@ function parseISO(s){
   if(p.length!==3) return null;
   const d = new Date(+p[0], +p[1]-1, +p[2]);
   return isNaN(d.getTime()) ? null : d;
+}
+function toISODate(s){
+  // Normalisasi tanggal apa pun jadi yyyy-mm-dd ("" bila tak dikenali).
+  // Menangani dd/mm/yyyy & dd-mm-yyyy dari input tanggal di sebagian HP —
+  // bila dibandingkan mentah sebagai string, "2026-12-07" <= "07/12/2026" salah
+  // sehingga filter Riwayat mengembalikan 0 padahal data ada.
+  if(!s) return "";
+  s = String(s).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s) && parseISO(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if(m){
+    const dd = +m[1], mm = +m[2], yy = +m[3];
+    if(dd<1 || dd>31 || mm<1 || mm>12) return "";
+    const iso = yy+"-"+pad(mm)+"-"+pad(dd);
+    const d = parseISO(iso);
+    // Tolak tanggal yang "meluber" (mis. 31/02) — Date JS menggesernya diam-diam
+    return (d && d.getDate()===dd && d.getMonth()===mm-1 && d.getFullYear()===yy) ? iso : "";
+  }
+  return "";
 }
 function fmtDateID(iso){
   const d = parseISO(iso); if(!d) return "-";
@@ -764,6 +804,7 @@ function defaultSettings(){
     holidays: ["2026-12-25","2027-01-01"],
     pinHash: "",
     theme: "light",
+    depts: ["Produksi","Gudang"],
     decor: { position: "header", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null }
   };
 }
@@ -777,6 +818,13 @@ function loadAll(){
     settings.decor = Object.assign(defaultSettings().decor, (s && s.decor) || {});
     // Migrasi: posisi "corner" sudah dihapus — pindahkan ke "header"
     if(settings.decor.position === "corner"){ settings.decor.position = "header"; saveSettings(); }
+    // Migrasi v3.3.5: daftar bagian — gabung bawaan + bagian yang sudah dipakai di data lama
+    // (mis. nama bagian yang dulu diketik bebas), supaya tidak hilang dari dropdown.
+    if(!Array.isArray(settings.depts)) settings.depts = ["Produksi","Gudang"];
+    const knownDepts = settings.depts.slice();
+    employees.forEach(function(e){ if(e.dept && knownDepts.indexOf(e.dept)<0) knownDepts.push(e.dept); });
+    records.forEach(function(r){ if(r.dept && knownDepts.indexOf(r.dept)<0) knownDepts.push(r.dept); });
+    if(knownDepts.length !== settings.depts.length){ settings.depts = knownDepts.sort(); saveSettings(); }
   }catch(e){ settings = defaultSettings(); }
   if(!Array.isArray(employees)) employees = [];
   if(!Array.isArray(records)) records = [];
@@ -1057,7 +1105,10 @@ function updateDurPreview(){
   const rec = { in: inn, out: out, status: "Hadir" };
   const dur = calcDuration(rec);
   if(dur==null){
-    el.textContent = "⚠️ Jam pulang lebih awal dari jam masuk.";
+    const om = minutesOf(out);
+    const sug = (om!=null && om<12*60) ? fmtDuration(om+12*60) : null;
+    el.textContent = "⚠️ Jam pulang "+fmtTime(out)+" lebih awal dari jam masuk "+fmtTime(inn)+"." +
+      (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "");
     return;
   }
   let txt = "Durasi: "+fmtDuration(dur)+" ("+fmtDurationLong(dur)+")";
@@ -1085,8 +1136,11 @@ function validateFormData(d, excludeId){
     if(!d.out) return { ok:false, msg:"Jam pulang wajib diisi untuk status Hadir." };
     const a = minutesOf(d.in), b = minutesOf(d.out);
     if(a==null || b==null) return { ok:false, msg:"Format jam tidak valid." };
-    if(b < a)
-      return { ok:false, msg:"Jam pulang lebih awal dari jam masuk." };
+    if(b < a){
+      const sug = (b<12*60) ? fmtDuration(b+12*60) : null;
+      return { ok:false, msg:"Jam pulang "+fmtTime(d.out)+" lebih awal dari jam masuk "+fmtTime(d.in)+"." +
+        (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "") };
+    }
   }
   return { ok:true };
 }
@@ -1228,10 +1282,7 @@ async function deleteEmployee(id){
 }
 function renderDeptFilter(){
   const sel = document.getElementById("rekapDept");
-  const depts = [];
-  employees.forEach(function(e){ if(e.dept && depts.indexOf(e.dept)<0) depts.push(e.dept); });
-  records.forEach(function(r){ if(r.dept && depts.indexOf(r.dept)<0) depts.push(r.dept); });
-  depts.sort();
+  const depts = (settings.depts||[]).slice().sort();
   const prev = sel.value;
   sel.innerHTML = '<option value="">Semua bagian</option>';
   depts.forEach(function(d){
@@ -1240,6 +1291,89 @@ function renderDeptFilter(){
     sel.appendChild(o);
   });
   if(prev && depts.indexOf(prev)>=0) sel.value = prev;
+}
+
+/* ---------- MANAJEMEN BAGIAN ---------- */
+function fillDeptSelects(){
+  const sel = document.getElementById("eDept");
+  if(!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— Tanpa bagian —</option>';
+  (settings.depts||[]).forEach(function(d){
+    const o = document.createElement("option");
+    o.value = d; o.textContent = d;
+    sel.appendChild(o);
+  });
+  if(prev && (settings.depts||[]).indexOf(prev)>=0) sel.value = prev;
+}
+function renderDeptList(){
+  fillDeptSelects();
+  const wrap = document.getElementById("deptList");
+  if(!wrap) return;
+  const depts = settings.depts||[];
+  if(depts.length===0){
+    wrap.innerHTML = '<p class="muted">Belum ada bagian. Tambahkan di atas.</p>';
+    return;
+  }
+  wrap.innerHTML = depts.map(function(d){
+    const n = employees.filter(function(e){ return (e.dept||"")===d; }).length;
+    return '<div class="emp-row"><div class="info"><b>'+esc(d)+'</b>'+
+      '<span>'+n+' karyawan</span></div>'+
+      '<button class="mini-btn" data-rename-dept="'+esc(d)+'">✏️ Ubah</button>'+
+      '<button class="mini-btn danger" data-del-dept="'+esc(d)+'">🗑️ Hapus</button></div>';
+  }).join("");
+  wrap.querySelectorAll("[data-rename-dept]").forEach(function(btn){
+    btn.onclick = function(){ renameDeptPrompt(btn.dataset.renameDept); };
+  });
+  wrap.querySelectorAll("[data-del-dept]").forEach(function(btn){
+    btn.onclick = function(){ deleteDept(btn.dataset.delDept); };
+  });
+}
+async function addDept(name){
+  name = (name||"").trim();
+  if(!name){ toast("⚠️ Nama bagian wajib diisi."); return false; }
+  const exists = (settings.depts||[]).some(function(d){ return d.toLowerCase()===name.toLowerCase(); });
+  if(exists){ toast("⚠️ Bagian \""+name+"\" sudah ada."); return false; }
+  settings.depts.push(name);
+  saveSettings();
+  renderDeptList(); renderDeptFilter();
+  toast("✅ Bagian \""+name+"\" ditambahkan.");
+  return true;
+}
+async function renameDeptPrompt(oldName){
+  const m = showModal(
+    "<h2>✏️ Ubah Nama Bagian</h2>"+
+    "<p class='muted'>Nama lama: <b>"+esc(oldName)+"</b> — semua karyawan &amp; absen lama ikut berubah.</p>"+
+    "<label>Nama baru</label><input type='text' id='rnDept' value='"+esc(oldName)+"'>"+
+    "<div class='modal-actions'><button class='btn btn-ghost' id='rnCancel'>Batal</button>"+
+    "<button class='btn' id='rnSave'>💾 Simpan</button></div>");
+  m.querySelector("#rnCancel").onclick = closeModal;
+  m.querySelector("#rnSave").onclick = function(){
+    const nn = m.querySelector("#rnDept").value.trim();
+    if(!nn){ toast("⚠️ Nama bagian tidak boleh kosong."); return; }
+    if(nn!==oldName && (settings.depts||[]).some(function(d){ return d.toLowerCase()===nn.toLowerCase(); })){
+      toast("⚠️ Bagian \""+nn+"\" sudah ada."); return;
+    }
+    if(nn===oldName){ closeModal(); return; }
+    settings.depts = settings.depts.map(function(d){ return d===oldName ? nn : d; });
+    employees.forEach(function(e){ if((e.dept||"")===oldName) e.dept = nn; });
+    records.forEach(function(r){ if((r.dept||"")===oldName) r.dept = nn; });
+    saveSettings(); saveEmployees(); saveRecords();
+    closeModal();
+    renderDeptList(); renderDeptFilter(); renderEmpList(); fillEmployeeSelect("");
+    renderDashboard(); renderTodayList();
+    if(currentPage==="riwayat") renderHistory();
+    if(currentPage==="rekap") renderRekapPreview();
+    toast("✅ Bagian \""+oldName+"\" diubah jadi \""+nn+"\".");
+  };
+}
+function deleteDept(name){
+  const n = employees.filter(function(e){ return (e.dept||"")===name; }).length;
+  if(n>0){ toast("⚠️ Tidak bisa hapus — masih ada "+n+" karyawan di bagian \""+name+"\"."); return; }
+  settings.depts = (settings.depts||[]).filter(function(d){ return d!==name; });
+  saveSettings();
+  renderDeptList(); renderDeptFilter();
+  toast("🗑️ Bagian \""+name+"\" dihapus.");
 }
 
 /* ---------- RIWAYAT ---------- */
@@ -1252,22 +1386,26 @@ function getHistoryFilter(){
 }
 function renderHistory(){
   const f = getHistoryFilter();
+  const from = toISODate(f.from), to = toISODate(f.to);
   let list = records.slice().sort(function(a,b){
     if(a.date!==b.date) return b.date.localeCompare(a.date);
     return (a.name||"").localeCompare(b.name||"");
   });
   if(f.name) list = list.filter(function(r){ return (r.name||"").toLowerCase().includes(f.name); });
-  if(f.from) list = list.filter(function(r){ return r.date>=f.from; });
-  if(f.to) list = list.filter(function(r){ return r.date<=f.to; });
+  if(from) list = list.filter(function(r){ return toISODate(r.date)>=from; });
+  if(to) list = list.filter(function(r){ return toISODate(r.date)<=to; });
   const wrap = document.getElementById("historyList");
   const empty = document.getElementById("historyEmpty");
-  document.getElementById("hCount").textContent = list.length+" data ditemukan dari total "+records.length+" absen.";
   if(list.length===0){
+    document.getElementById("hCount").textContent = (from||to)
+      ? "Tidak ada absen pada tanggal ini."
+      : "Tidak ada absen yang cocok dengan filter ini.";
     wrap.innerHTML = "";
     empty.classList.remove("hidden");
     applyDecorToEmpty(empty);
     return;
   }
+  document.getElementById("hCount").textContent = list.length+" data ditemukan dari total "+records.length+" absen.";
   empty.classList.add("hidden");
   wrap.innerHTML = list.map(function(r){
     const st = displayStatus(r);
@@ -1330,8 +1468,9 @@ function openEditModal(id){
       ["Hadir","Izin","Sakit","Cuti","Alpa"].map(function(s){
         return "<button type='button' class='chip"+(r.status===s?" on":"")+"' data-status='"+s+"'>"+s+"</button>";
       }).join("")+"</div>"+
-    "<div id='eTimeFields'><div class='row'><div><label>Jam masuk</label><input type='time' id='eIn' value='"+esc(r.in||"")+"'></div>"+
-    "<div><label>Jam pulang</label><input type='time' id='eOut' value='"+esc(r.out||"")+"'></div></div></div>"+
+    "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><input type='time' id='eIn' value='"+esc(r.in||"")+"'></div>"+
+    "<div><label>Jam pulang</label><input type='time' id='eOut' value='"+esc(r.out||"")+"'></div></div>"+
+    "<p class='small muted'>🕐 Format 24 jam — jam 6 sore = 18:00.</p></div>"+
     "<label>Catatan</label><textarea id='eNotes'>"+esc(r.notes||"")+"</textarea>"+
     "<div class='modal-actions'>"+
     "<button class='btn btn-ghost' id='eCancel'>Batal</button>"+
@@ -1675,12 +1814,12 @@ function styleTitleBlock(ws, colCount, periodLabel){
   ];
   rows.forEach(function(r, i){
     const row = ws.getRow(i+1);
-    row.height = i===0 ? 26 : 22;
+    row.height = i===0 ? 26 : (i===2 ? 30 : 22); // baris periode lebih tinggi: teks panjang turun baris (wrapText), tidak terpotong
     ws.mergeCells("A"+(i+1)+":"+lastCol+(i+1));
     const c = row.getCell(1);
     c.value = r.text;
     c.font = { name: "Calibri", size: r.size, bold: true, color: { argb: "FF3A2A32" } };
-    c.alignment = { horizontal: "center", vertical: "middle" };
+    c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDEFF4" } };
   });
   ws.getRow(4).height = 8;
@@ -1701,7 +1840,7 @@ function styleHeaderRow(ws, rowNum, headers){
 function styleDataCell(c, opts){
   opts = opts || {};
   c.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-  c.alignment = { horizontal: opts.align || "left", vertical: "middle" };
+  c.alignment = { horizontal: opts.align || "left", vertical: "middle", wrapText: true };
   c.border = opts.border || THIN_BORDER;
   if(opts.fill) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+opts.fill } };
   if(opts.numFmt) c.numFmt = opts.numFmt;
@@ -1729,64 +1868,117 @@ function autoWidths(ws, colCount, minW, maxW){
     ws.getColumn(i).width = Math.min(maxW, Math.max(minW, max+2));
   }
 }
+/* ---------- BLOK VERTIKAL (v3.3.5: sheet sempit, memanjang ke bawah, ramah HP) ---------- */
+function styleSectionHeader(ws, rowNum, colCount, text){
+  const row = ws.getRow(rowNum);
+  row.height = 24;
+  ws.mergeCells("A"+rowNum+":"+ws.getColumn(colCount).letter+rowNum);
+  const c = row.getCell(1);
+  c.value = text;
+  c.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
+  c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
+  c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+  return row;
+}
+function styleBlockName(ws, rowNum, colCount, text, fill){
+  const row = ws.getRow(rowNum);
+  row.height = 22;
+  ws.mergeCells("A"+rowNum+":"+ws.getColumn(colCount).letter+rowNum);
+  const c = row.getCell(1);
+  c.value = text;
+  c.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FF3A2A32" } };
+  c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+(fill||"FADBE7") } };
+  c.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+  c.border = THIN_BORDER;
+  return row;
+}
+function styleLabelValue(ws, rowNum, label, value, opts){
+  opts = opts || {};
+  const row = ws.getRow(rowNum);
+  row.height = opts.height || 20;
+  const lc = row.getCell(1);
+  lc.value = label;
+  lc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
+  lc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+  lc.border = THIN_BORDER;
+  if(opts.labelFill) lc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+opts.labelFill } };
+  const vc = row.getCell(2);
+  vc.value = value;
+  vc.font = { name: "Calibri", size: 11, bold: !!opts.bold, color: { argb: "FF"+(opts.fontColor||"3A2A32") } };
+  vc.alignment = { horizontal: opts.align || "left", vertical: "middle", wrapText: true };
+  vc.border = THIN_BORDER;
+  if(opts.numFmt) vc.numFmt = opts.numFmt;
+  if(opts.fill) vc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+opts.fill } };
+  return row;
+}
 function buildRingkasanSheet(wb, res){
   const ws = wb.addWorksheet("Ringkasan", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 2, ySplit: 5 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 4 }]
   });
-  const headers = ["No","Nama","Bagian","Hadir","Terlambat","Izin","Sakit","Cuti","Alpa","Total Jam","Lembur"];
-  styleTitleBlock(ws, headers.length, res.period.label);
-  styleHeaderRow(ws, 5, headers);
-  const startRow = 6;
-  res.rows.forEach(function(r, idx){
-    const row = ws.getRow(startRow+idx);
-    row.height = 20;
-    const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
-    const vals = [idx+1, r.emp.name, r.emp.dept, r.hadir, r.terlambat, r.izin, r.sakit, r.cuti, r.alpa,
-      excelDuration(r.totalMin), excelDuration(r.overtimeMin)];
-    vals.forEach(function(v, ci){
-      const c = row.getCell(ci+1);
-      c.value = v;
-      const isTime = ci>=9;
-      styleDataCell(c, {
-        align: ci===1||ci===2 ? "left" : "center",
-        fill: zebra,
-        numFmt: isTime ? "hh:mm" : undefined
-      });
+  styleTitleBlock(ws, 2, res.period.label);
+  styleSectionHeader(ws, 5, 2, "RINGKASAN PER KARYAWAN");
+  let r = 6;
+  const sumRefs = { hadir: [], terlambat: [], izin: [], sakit: [], cuti: [], alpa: [], totalMin: [], overtimeMin: [] };
+  res.rows.forEach(function(row, idx){
+    styleBlockName(ws, r, 2, row.emp.name + (row.emp.active ? "" : " (nonaktif)"), idx%2===1 ? "FDF5F8" : "FADBE7");
+    r++;
+    const vals = [
+      ["Hadir", row.hadir, "hadir"],
+      ["Terlambat", row.terlambat, "terlambat"],
+      ["Izin", row.izin, "izin"],
+      ["Sakit", row.sakit, "sakit"],
+      ["Cuti", row.cuti, "cuti"],
+      ["Alpa", row.alpa, "alpa"],
+      ["Total Jam", excelDuration(row.totalMin), "totalMin", "[h]:mm"],
+      ["Lembur", excelDuration(row.overtimeMin), "overtimeMin", "[h]:mm"]
+    ];
+    vals.forEach(function(v){
+      styleLabelValue(ws, r, v[0], v[1], { align: "center", numFmt: v[3] });
+      sumRefs[v[2]].push("B"+r);
+      r++;
     });
+    r++; // baris kosong antar karyawan
   });
-  // Baris total dengan RUMUS Excel asli
-  const totalRowIdx = startRow + res.rows.length;
-  const tr = ws.getRow(totalRowIdx);
-  tr.height = 22;
-  const endRow = totalRowIdx - 1;
-  const cols = ["D","E","F","G","H","I","J","K"];
-  tr.getCell(1).value = "";
-  tr.getCell(2).value = "TOTAL";
-  tr.getCell(3).value = "";
-  cols.forEach(function(col){
-    const c = tr.getCell(col);
-    c.value = { formula: "SUM("+col+startRow+":"+col+endRow+")" };
+  // Blok TOTAL — rumus SUM merujuk ke nilai tiap karyawan
+  styleBlockName(ws, r, 2, "TOTAL", "FADBE7");
+  r++;
+  const totals = [
+    ["Hadir", "hadir"], ["Terlambat", "terlambat"], ["Izin", "izin"], ["Sakit", "sakit"],
+    ["Cuti", "cuti"], ["Alpa", "alpa"], ["Total Jam", "totalMin", "[h]:mm"], ["Lembur", "overtimeMin", "[h]:mm"]
+  ];
+  totals.forEach(function(t){
+    const refs = sumRefs[t[1]];
+    const row = ws.getRow(r);
+    row.height = 20;
+    const lc = row.getCell(1);
+    lc.value = t[0];
+    lc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
+    lc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    lc.border = THICK_TOP;
+    lc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
+    const vc = row.getCell(2);
+    vc.value = refs.length ? { formula: "SUM("+refs.join(",")+")" } : 0;
+    vc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
+    vc.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+    vc.border = THICK_TOP;
+    vc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
+    if(t[2]) vc.numFmt = t[2];
+    r++;
   });
-  for(let i=1;i<=headers.length;i++){
-    const c = tr.getCell(i);
-    styleDataCell(c, { align: i===2 ? "left" : "center", fill: "FADBE7", border: THICK_TOP, bold: true,
-      numFmt: i>=10 ? "hh:mm" : undefined });
-  }
-  ws.autoFilter = { from: "A5", to: "K5" };
-  setupSheetPrint(ws, 5, "K");
-  autoWidths(ws, headers.length, 8, 42);
-  ws.getColumn(2).width = Math.max(ws.getColumn(2).width, 24);
+  ws.getColumn(1).width = 16;
+  ws.getColumn(2).width = 30;
+  setupSheetPrint(ws, 5, "B");
+  ws.pageSetup.orientation = "portrait";
   return ws;
 }
 function buildDetailSheet(wb, res){
   const ws = wb.addWorksheet("Detail Harian", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 2, ySplit: 5 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 4 }]
   });
-  const headers = ["No","Nama","Bagian","Tanggal","Hari","Jam Masuk","Jam Pulang","Durasi","Status","Terlambat","Lembur","Catatan"];
-  styleTitleBlock(ws, headers.length, res.period.label);
-  styleHeaderRow(ws, 5, headers);
+  styleTitleBlock(ws, 2, res.period.label);
+  styleSectionHeader(ws, 5, 2, "DETAIL ABSEN HARIAN");
   const inRange = recordsInRange(res.period.start, res.period.end)
     .filter(function(r){
       const dept = document.getElementById("rekapDept").value;
@@ -1798,91 +1990,73 @@ function buildDetailSheet(wb, res){
       if(a.date!==b.date) return a.date.localeCompare(b.date);
       return (a.name||"").localeCompare(b.name||"");
     });
-  const startRow = 6;
-  inRange.forEach(function(r, idx){
-    const row = ws.getRow(startRow+idx);
-    row.height = 20;
-    const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
-    const st = displayStatus(r);
-    const dur = calcDuration(r);
+  let r = 6;
+  inRange.forEach(function(rec, idx){
+    const st = displayStatus(rec);
+    const dur = calcDuration(rec);
     const sc = STATUS_COLORS[st] || STATUS_COLORS.Hadir;
-    const vals = [idx+1, r.name, r.dept, excelDate(r.date), dayNameID(r.date),
-      excelTime(r.in), excelTime(r.out), excelDuration(dur), st,
-      isLate(r) ? lateMinutes(r) : (r.status==="Hadir" ? 0 : null),
-      excelDuration(calcOvertime(r)), r.notes||""];
-    vals.forEach(function(v, ci){
-      const c = row.getCell(ci+1);
-      c.value = v;
-      let fill = zebra, align = "center", numFmt;
-      if(ci===1 || ci===11) align = "left";
-      if(ci===3) numFmt = "dd/mm/yyyy";
-      if(ci===5 || ci===6 || ci===7 || ci===10) numFmt = "hh:mm";
-      if(ci===8){ fill = sc.fill; }
-      styleDataCell(c, { align: align, fill: fill, numFmt: numFmt });
-      if(ci===8) c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF"+sc.text } };
-    });
+    styleBlockName(ws, r, 2, rec.name+" — "+dayNameID(rec.date)+", "+fmtDateID(rec.date), idx%2===1 ? "FDF5F8" : "FADBE7");
+    r++;
+    styleLabelValue(ws, r, "Tanggal", excelDate(rec.date), { align: "center", numFmt: "dd/mm/yyyy" });
+    r++;
+    styleLabelValue(ws, r, "Status", st, { align: "center", bold: true, fill: sc.fill, fontColor: sc.text });
+    r++;
+    styleLabelValue(ws, r, "Bagian", rec.dept || "—");
+    r++;
+    styleLabelValue(ws, r, "Jam Masuk", rec.in ? excelTime(rec.in) : "—", { align: "center", numFmt: rec.in ? "hh:mm" : undefined });
+    r++;
+    styleLabelValue(ws, r, "Jam Pulang", rec.out ? excelTime(rec.out) : "—", { align: "center", numFmt: rec.out ? "hh:mm" : undefined });
+    r++;
+    styleLabelValue(ws, r, "Durasi", dur!=null ? excelDuration(dur) : "—", { align: "center", numFmt: dur!=null ? "[h]:mm" : undefined });
+    r++;
+    styleLabelValue(ws, r, "Terlambat (mnt)", isLate(rec) ? lateMinutes(rec) : (rec.status==="Hadir" ? 0 : "—"), { align: "center" });
+    r++;
+    styleLabelValue(ws, r, "Lembur", excelDuration(calcOvertime(rec)), { align: "center", numFmt: "[h]:mm" });
+    r++;
+    const notes = rec.notes || "—";
+    styleLabelValue(ws, r, "Catatan", notes, { height: notes.length>40 ? 36 : 20 });
+    r++;
+    r++; // baris kosong antar record
   });
-  // Baris total
-  const totalRowIdx = startRow + inRange.length;
-  const tr = ws.getRow(totalRowIdx);
-  tr.height = 22;
-  const endRow = totalRowIdx - 1;
-  tr.getCell(2).value = "TOTAL";
-  ["D","E","F","G","H","I"].forEach(function(){});
-  if(inRange.length>0){
-    tr.getCell(4).value = { formula: "COUNTA(D"+startRow+":D"+endRow+")" };
-    tr.getCell(8).value = { formula: "SUM(H"+startRow+":H"+endRow+")" };
-    tr.getCell(10).value = { formula: "SUM(J"+startRow+":J"+endRow+")" };
-    tr.getCell(11).value = { formula: "SUM(K"+startRow+":K"+endRow+")" };
-  }
-  for(let i=1;i<=headers.length;i++){
-    const c = tr.getCell(i);
-    styleDataCell(c, { align: i===2 ? "left" : "center", fill: "FADBE7", border: THICK_TOP, bold: true,
-      numFmt: (i===8||i===11) ? "hh:mm" : undefined });
-  }
-  ws.autoFilter = { from: "A5", to: "L5" };
-  setupSheetPrint(ws, 5, "L");
-  autoWidths(ws, headers.length, 8, 40);
-  ws.getColumn(2).width = Math.max(ws.getColumn(2).width, 24);
-  ws.getColumn(12).width = Math.max(ws.getColumn(12).width, 22);
+  styleBlockName(ws, r, 2, "Total: "+inRange.length+" record", "FADBE7");
+  ws.getColumn(1).width = 16;
+  ws.getColumn(2).width = 34;
+  setupSheetPrint(ws, 5, "B");
+  ws.pageSetup.orientation = "portrait";
   return ws;
 }
 function buildMatriksSheet(wb, res){
+  // v3.3.5: DIBALIK — tanggal jadi baris ke bawah, karyawan jadi kolom (sempit, muat di HP)
+  const colCount = 1 + res.rows.length;
   const ws = wb.addWorksheet("Matriks Kehadiran", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 2, ySplit: 5 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 1, ySplit: 5 }]
   });
-  const colCount = 1 + res.dates.length;
   styleTitleBlock(ws, colCount, res.period.label);
-  // Header: Nama + tanggal-tanggal
+  // Header: Tanggal + nama karyawan
   const hr = ws.getRow(5);
-  hr.height = 26;
-  const nameCell = hr.getCell(1);
-  nameCell.value = "Nama";
-  nameCell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
-  nameCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
-  nameCell.alignment = { horizontal: "center", vertical: "middle" };
-  nameCell.border = THIN_BORDER;
-  res.dates.forEach(function(d, i){
-    const c = hr.getCell(i+2);
-    c.value = excelDate(d);
-    c.numFmt = "dd/mm";
+  hr.height = 30;
+  const headCells = ["Tanggal"].concat(res.rows.map(function(x){ return x.emp.name; }));
+  headCells.forEach(function(h, i){
+    const c = hr.getCell(i+1);
+    c.value = h;
     c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
-    c.alignment = { horizontal: "center", vertical: "middle" };
+    c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     c.border = THIN_BORDER;
   });
-  const startRow = 6;
-  res.rows.forEach(function(r, idx){
-    const row = ws.getRow(startRow+idx);
+  let r = 6;
+  res.dates.forEach(function(d, di){
+    const row = ws.getRow(r);
     row.height = 20;
-    const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
-    const nc = row.getCell(1);
-    nc.value = r.emp.name;
-    styleDataCell(nc, { align: "left", fill: zebra });
-    res.dates.forEach(function(d, i){
-      const cell = row.getCell(i+2);
-      const day = r.days[d];
+    const zebra = di%2===1 ? "FDF5F8" : "FFFFFF";
+    const dc = row.getCell(1);
+    dc.value = excelDate(d);
+    dc.numFmt = "dd/mm/yyyy";
+    styleDataCell(dc, { align: "center", fill: zebra });
+    res.rows.forEach(function(emp, ei){
+      const cell = row.getCell(ei+2);
+      const day = emp.days[d];
       const weekend = isSunday(d) || isHoliday(d);
       let fill = zebra;
       if(weekend) fill = "EDEDED";
@@ -1897,13 +2071,14 @@ function buildMatriksSheet(wb, res){
         styleDataCell(cell, { align: "center", fill: fill });
       }
     });
+    r++;
   });
-  // Legenda di bawah tabel
-  let lr = startRow + res.rows.length + 1;
-  const legTitle = ws.getRow(lr);
+  // Legenda VERTIKAL di bawah tabel — satu kode per baris
+  r++;
+  const legTitle = ws.getRow(r);
   legTitle.getCell(1).value = "Keterangan kode:";
   legTitle.getCell(1).font = { name: "Calibri", size: 11, bold: true };
-  lr++;
+  r++;
   const legend = [
     ["H", "Hadir", "Hadir"],
     ["T", "Terlambat", "Terlambat"],
@@ -1914,10 +2089,11 @@ function buildMatriksSheet(wb, res){
     ["-", "Libur / tidak ada data", null]
   ];
   legend.forEach(function(item){
-    const row = ws.getRow(lr);
+    const row = ws.getRow(r);
+    row.height = 20;
     const codeCell = row.getCell(1);
     codeCell.value = item[0];
-    codeCell.alignment = { horizontal: "center", vertical: "middle" };
+    codeCell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     codeCell.border = THIN_BORDER;
     if(item[2]){
       const sc = STATUS_COLORS[item[2]];
@@ -1929,15 +2105,17 @@ function buildMatriksSheet(wb, res){
     }
     const txtCell = row.getCell(2);
     txtCell.value = item[1];
-    txtCell.font = { name: "Calibri", size: 11 };
-    lr++;
+    txtCell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
+    txtCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    txtCell.border = THIN_BORDER;
+    r++;
   });
   const lastCol = ws.getColumn(colCount).letter;
   ws.autoFilter = { from: "A5", to: lastCol+"5" };
   setupSheetPrint(ws, 5, lastCol);
-  autoWidths(ws, colCount, 6, 26);
-  ws.getColumn(1).width = Math.max(ws.getColumn(1).width, 24);
-  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = 7;
+  ws.pageSetup.orientation = "portrait";
+  ws.getColumn(1).width = 13;
+  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = 12;
   return ws;
 }
 /* ---------- NAMA FILE EXPORT ---------- */
@@ -2065,6 +2243,7 @@ function renderSettings(){
     ? "PIN aktif — edit & hapus dilindungi."
     : "PIN belum diatur.";
   renderEmpList();
+  renderDeptList();
   renderDecorSettings();
 }
 async function saveRules(){
@@ -2336,12 +2515,12 @@ function updatePageBg(){
     pb.style.backgroundImage = "url('"+img.dataUrl+"')";
     pb.style.backgroundSize = "cover";
     pb.style.backgroundPosition = "center top";
-    pb.style.opacity = "0.20";
+    pb.style.opacity = "0.45";
   } else {
     pb.style.backgroundImage = "url('"+placeholderDataUri()+"')";
     pb.style.backgroundSize = "min(72vw,420px) auto";
     pb.style.backgroundPosition = "center 14%";
-    pb.style.opacity = "0.15";
+    pb.style.opacity = "0.30";
   }
 }
 function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
@@ -2365,6 +2544,8 @@ function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
 function renderDecorSettings(){
   renderPresetThemes();
   const d = settings.decor;
+  // Pengaman: posisi lama yang sudah dihapus ("corner") → kembalikan ke "header"
+  if(["header","background","splash","empty"].indexOf(d.position)<0) d.position = "header";
   document.getElementById("decorPos").value = d.position;
   document.getElementById("decorSize").value = d.size;
   document.getElementById("decorSizeVal").textContent = d.size+"%";
@@ -2453,6 +2634,8 @@ async function handleDecorUpload(files){
     renderDecorSettings();
     applyDecor();
     toast("✅ "+okCount+" gambar dekorasi ditambahkan.");
+    const st = document.getElementById("decorUploadStatus");
+    if(st) st.textContent = "✅ "+okCount+" gambar ditambahkan.";
   }
 }
 async function deleteSelectedDecor(){
@@ -2587,7 +2770,8 @@ function bindEvents(){
     const m = showModal(
       "<h2>＋ Tambah Karyawan</h2>"+
       "<label>Nama karyawan</label><input type='text' id='qName' placeholder='Nama lengkap'>"+
-      "<label>Bagian</label><input type='text' id='qDept' placeholder='Opsional'>"+
+      "<label>Bagian</label><select id='qDept'><option value=''>— Tanpa bagian —</option>"+
+      (settings.depts||[]).map(function(d){ return "<option value='"+esc(d)+"'>"+esc(d)+"</option>"; }).join("")+"</select>"+
       "<div class='modal-actions'><button class='btn btn-ghost' id='qCancel'>Batal</button>"+
       "<button class='btn' id='qSave'>＋ Tambah</button></div>");
     m.querySelector("#qCancel").onclick = closeModal;
@@ -2691,6 +2875,10 @@ function bindEvents(){
       toast("✅ Karyawan \""+e.name+"\" ditambahkan.");
     }
   };
+  document.getElementById("btnAddDept").onclick = async function(){
+    const ok = await addDept(document.getElementById("dName").value);
+    if(ok) document.getElementById("dName").value = "";
+  };
   document.getElementById("btnSaveRules").onclick = saveRules;
   document.getElementById("btnBackup").onclick = doBackup;
   document.getElementById("btnRestore").onclick = function(){
@@ -2729,6 +2917,9 @@ function bindEvents(){
   });
   // Dekorasi
   document.getElementById("decorUpload").addEventListener("change", function(e){
+    const n = e.target.files ? e.target.files.length : 0;
+    const st = document.getElementById("decorUploadStatus");
+    if(st) st.textContent = n>0 ? n+" file dipilih — mengunggah…" : "Belum ada file dipilih.";
     handleDecorUpload(e.target.files);
     e.target.value = "";
   });
