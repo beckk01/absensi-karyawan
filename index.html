@@ -669,7 +669,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.12 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.13 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -2463,22 +2463,23 @@ function buildDetailSheet(wb, res){
 }
 function buildDetailWeekSheet(wb, res, week, sheetName){
   // SATU TABEL PER HARI, berdampingan ke kanan (Senin di kiri).
-  // Tiap tabel: header tanggal (merge selebar tabel) + header kolom
-  // (Nama | Status | Bagian | Jam Masuk | Jam Pulang | Durasi | Terlambat | Lembur | Catatan)
-  // + satu baris per karyawan yang punya record di hari itu.
+  // Tiap tabel: header kolom (Tanggal | Nama | Status | Bagian | Jam Masuk |
+  // Jam Pulang | Durasi | Terlambat | Lembur | Catatan) + satu baris per
+  // karyawan yang punya record di hari itu. v3.3.13: tanggal jadi kolom
+  // PALING KIRI (bukan lagi header di atas tabel) — sesuai template manual Beck.
   // Di bawah tabel: keterangan singkat (arti Status, format jam, Durasi, Terlambat, Lembur).
   const byDate = week.byDate;
   const dates = Array.from(byDate.keys()).sort();
-  const HEADERS = ["Nama","Status","Bagian","Jam Masuk","Jam Pulang","Durasi","Terlambat","Lembur","Catatan"];
-  const TABLE_COLS = HEADERS.length; // 9
+  const HEADERS = ["Tanggal","Nama","Status","Bagian","Jam Masuk","Jam Pulang","Durasi","Terlambat","Lembur","Catatan"];
+  const TABLE_COLS = HEADERS.length; // 10
   const SEP = 1; // satu kolom kosong antar tabel
   const totalCols = dates.length ? (TABLE_COLS * dates.length + SEP * (dates.length - 1)) : TABLE_COLS;
   const ws = wb.addWorksheet(sheetName, {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 8 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 7 }]
   });
   // Lebar kolom per tabel (diulang untuk tiap blok tabel)
-  const colWidths = [26, 12, 14, 11, 11, 10, 11, 10, 22];
+  const colWidths = [12, 26, 12, 14, 11, 11, 10, 11, 10, 22];
   for(let t=0; t<dates.length; t++){
     const base = t * (TABLE_COLS + SEP) + 1;
     for(let i=0; i<TABLE_COLS; i++) ws.getColumn(base+i).width = colWidths[i];
@@ -2489,21 +2490,9 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
   }
   styleTitleBlock(ws, totalCols, res.period.label);
   styleSectionHeader(ws, 6, totalCols, "DETAIL ABSEN HARIAN");
-  const DATE_ROW = 7, HDR_ROW = 8, FIRST_DATA = 9;
+  const HDR_ROW = 7, FIRST_DATA = 8;
   dates.forEach(function(d, ti){
     const base = ti * (TABLE_COLS + SEP) + 1; // kolom pertama tabel ini (1-based)
-    const lastCol = base + TABLE_COLS - 1;
-    const firstLetter = ws.getColumn(base).letter;
-    const lastLetter = ws.getColumn(lastCol).letter;
-    // Header tanggal — merge selebar tabel
-    const dr = ws.getRow(DATE_ROW);
-    dr.height = 24;
-    ws.mergeCells(firstLetter+DATE_ROW+":"+lastLetter+DATE_ROW);
-    const dc = dr.getCell(base);
-    dc.value = dayNameID(d)+", "+fmtDateID(d);
-    dc.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
-    dc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+TITLE_FILL } };
-    dc.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     // Header kolom — pink, teks putih tebal, tanpa border
     const hr = ws.getRow(HDR_ROW);
     hr.height = 26;
@@ -2512,7 +2501,7 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
       c.value = h;
       c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
       c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
-      c.alignment = { horizontal: i===0 ? "left" : "center", vertical: "middle", wrapText: true };
+      c.alignment = { horizontal: i===1 ? "left" : "center", vertical: "middle", wrapText: true };
     });
     // Baris data — satu baris per karyawan yang punya record di hari itu
     byDate.get(d).forEach(function(rec, idx){
@@ -2531,6 +2520,8 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
       const dur = calcDuration(rec);
       const sc = STATUS_COLORS[st] || STATUS_COLORS.Hadir;
       const vals = [
+        // v3.3.13: Tanggal kolom PALING KIRI — pakai excelDate (UTC) agar tidak geser sehari
+        { v: excelDate(rec.date), align: "center", numFmt: "dd/mm/yyyy" },
         { v: rec.name, align: "left" },
         { v: st, align: "center", bold: true, fill: sc.fill, fontColor: sc.text },
         { v: rec.dept || "—", align: "left" },
@@ -2566,7 +2557,7 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
   legendLines.forEach(function(txt, i){
     const row = ws.getRow(lr);
     row.height = 20;
-    ws.mergeCells("A"+lr+":I"+lr);
+    ws.mergeCells("A"+lr+":J"+lr);
     const c = row.getCell(1);
     c.value = txt;
     c.font = { name: "Calibri", size: 11, bold: i===0, color: { argb: "FF3A2A32" } };
