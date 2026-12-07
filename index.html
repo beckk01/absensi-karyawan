@@ -88,6 +88,9 @@ textarea{resize:vertical; min-height:64px}
 /* v3.3.6: pemilih jam = dropdown Jam (00-23, berlabel pagi/sore) + Menit (00-59) — ganti input time analog */
 .time-pick{display:flex; gap:6px; align-items:center}
 .time-pick select{flex:1; min-width:0; font-size:16px; padding:12px 6px}
+/* v3.3.9: tombol dropdown jam lebih ringkas supaya label "6 Pagi" tampil penuh */
+.time-pick .csel-btn{padding:12px 8px; font-size:15px; gap:6px}
+.time-pick .csel-btn .csel-chev{font-size:12px}
 .time-sep{font-weight:700; font-size:18px; color:var(--muted)}
 label.upload-btn{display:block; text-align:center; cursor:pointer}
 .btn{display:block; width:100%; padding:14px; border:none; border-radius:14px; font-size:16px; font-weight:700;
@@ -136,7 +139,7 @@ select.employee-select{padding:13px 14px; font-size:16px}
 /* ============ DASHBOARD ============ */
 .dash-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
 .dash-card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:14px;
-  box-shadow:var(--shadow); text-align:center}
+  box-shadow:var(--shadow); text-align:center; cursor:pointer}
 .dash-card .num{font-size:28px; font-weight:800; line-height:1.1}
 .dash-card .lbl{font-size:13px; color:var(--muted); margin-top:4px}
 .dash-card.pink{background:var(--pink-soft)}
@@ -145,6 +148,9 @@ select.employee-select{padding:13px 14px; font-size:16px}
 /* ============ DAFTAR / RIWAYAT ============ */
 .list-item{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:13px 14px;
   margin-bottom:10px; box-shadow:var(--shadow)}
+/* v3.3.9: item daftar di modal kartu dashboard bisa diketuk */
+.list-item.clickable{cursor:pointer}
+.list-item.clickable:active{background:var(--pink-pale)}
 .list-item .top{display:flex; justify-content:space-between; gap:8px; align-items:flex-start}
 .list-item .name{font-weight:700; font-size:16px}
 .list-item .meta{font-size:13px; color:var(--muted); margin-top:2px}
@@ -172,6 +178,16 @@ th,td{padding:9px 10px; border-bottom:1px solid var(--border); text-align:left; 
 th{background:var(--pink-soft); font-weight:700; position:sticky; top:0}
 td.num,th.num{text-align:right}
 tr.total-row td{font-weight:800; background:var(--pink-soft); border-top:2px solid var(--pink)}
+/* v3.3.9: tabel Rekap muat penuh di HP — 5 kolom tanpa geser ke kanan */
+#rekapTable{table-layout:fixed; min-width:0; font-size:13px}
+#rekapTable th, #rekapTable td{padding:8px 4px}
+#rekapTable th{font-size:12px}
+#rekapTable th.num, #rekapTable td.num{text-align:center}
+#rekapTable th:nth-child(2){width:44px}
+#rekapTable th:nth-child(3){width:58px}
+#rekapTable th:nth-child(4){width:40px}
+#rekapTable th:nth-child(5){width:40px}
+#rekapTable td:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
 /* ============ TABS & NAV ============ */
 .tabs{display:flex; gap:6px; background:var(--pink-pale); padding:5px; border-radius:12px; margin-bottom:14px}
@@ -333,9 +349,9 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
   <!-- ============ HALAMAN: ABSEN ============ -->
   <section class="page active" id="page-absen">
     <div class="dash-grid" id="dashGrid">
-      <div class="dash-card pink"><span class="sparkle">✦</span><div class="num" id="dashHadir">0</div><div class="lbl">Hadir hari ini</div></div>
-      <div class="dash-card"><span class="sparkle">✦</span><div class="num red" id="dashBelum">0</div><div class="lbl">Belum absen</div></div>
-      <div class="dash-card"><span class="sparkle">✦</span><div class="num orange" id="dashTelat">0</div><div class="lbl">Terlambat</div></div>
+      <div class="dash-card pink" id="dashHadirCard" style="cursor:pointer" title="Ketuk untuk lihat siapa yang hadir hari ini"><span class="sparkle">✦</span><div class="num" id="dashHadir">0</div><div class="lbl">Hadir hari ini</div></div>
+      <div class="dash-card" id="dashBelumCard" style="cursor:pointer" title="Ketuk untuk lihat siapa yang belum absen"><span class="sparkle">✦</span><div class="num red" id="dashBelum">0</div><div class="lbl">Belum absen</div></div>
+      <div class="dash-card" id="dashTelatCard" style="cursor:pointer" title="Ketuk untuk lihat siapa yang terlambat"><span class="sparkle">✦</span><div class="num orange" id="dashTelat">0</div><div class="lbl">Terlambat</div></div>
       <div class="dash-card" id="dashPulangCard" style="cursor:pointer" title="Ketuk untuk lihat siapa yang belum absen pulang"><span class="sparkle">✦</span><div class="num" id="dashBelumPulang">0</div><div class="lbl">Belum absen pulang</div></div>
     </div>
 
@@ -392,7 +408,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
             </div>
           </div>
         </div>
-        <p class="small muted" style="margin-top:6px">🕐 Format 24 jam — jam 6 sore = 18:00, jam 6 pagi = 06:00.</p>
+        <p class="small muted" style="margin-top:6px">🕐 Pilih 6 Sore untuk pulang sore, 6 Pagi untuk masuk pagi.</p>
         <div style="margin-top:10px">
           <label for="fOvertime">Lembur (opsional)</label>
           <input type="text" id="fOvertime" placeholder="cth: 1:30 (1 jam 30 mnt) — kosongkan kalau tidak lembur" autocomplete="off">
@@ -653,7 +669,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.8 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.9 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -765,20 +781,20 @@ function minutesOf(t){
   const m = (+p[0])*60 + (+p[1]);
   return isNaN(m) ? null : m;
 }
-/* v3.3.7: label jam SINGKAT — "06 pagi", "17 sore" (tanpa pengulangan & tanpa "—") */
+/* v3.3.9: label jam format 12 jam TANPA nol di depan — "6 Pagi", "12 Siang", "3 Sore" */
 function hourLabel(h){
-  if(h===0) return "00 malam";
-  if(h===12) return "12 siang";
-  if(h<12) return pad(h)+" pagi";
-  if(h<=18) return pad(h)+" sore";
-  return pad(h)+" malam";
+  if(h===0) return "12 Malam";
+  if(h===12) return "12 Siang";
+  if(h<12) return h+" Pagi";
+  if(h<=18) return (h-12)+" Sore";
+  return (h-12)+" Malam";
 }
 function fillTimeSelects(hSel, mSel){
   if(!hSel || !mSel) return;
   let h = "<option value=''>— Jam —</option>";
   for(let i=0;i<24;i++) h += "<option value='"+i+"'>"+hourLabel(i)+"</option>";
   hSel.innerHTML = h;
-  let m = "<option value=''>— Menit —</option>";
+  let m = "<option value=''>— Mnt —</option>";
   for(let i=0;i<60;i++) m += "<option value='"+i+"'>"+pad(i)+"</option>";
   mSel.innerHTML = m;
   cselSync(hSel); cselSync(mSel);
@@ -854,8 +870,11 @@ function cselPosition(sel){
   const wrap = sel._csel;
   const r = wrap.btn.getBoundingClientRect();
   const list = wrap.list;
-  list.style.left = Math.max(8, r.left) + "px";
-  list.style.width = Math.min(r.width, window.innerWidth - 16) + "px";
+  /* v3.3.9: lebar daftar minimal 150px supaya label tampil penuh ("6 Pagi",
+     bukan "6 P...") — tombol field yang sempit tidak lagi memotong daftar */
+  const w = Math.min(Math.max(r.width, 150), window.innerWidth - 16);
+  list.style.left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8) + "px";
+  list.style.width = w + "px";
   const maxH = 280;
   const below = window.innerHeight - r.bottom - 12;
   const above = r.top - 12;
@@ -1397,7 +1416,7 @@ function updateDurPreview(){
   const dur = calcDuration(rec);
   if(dur==null){
     const om = minutesOf(out);
-    const sug = (om!=null && om<12*60) ? fmtDuration(om+12*60) : null;
+    const sug = (om!=null && om<12*60) ? hourLabel(Math.floor((om+12*60)/60)) : null;
     el.textContent = "⚠️ Jam pulang "+fmtTime(out)+" lebih awal dari jam masuk "+fmtTime(inn)+"." +
       (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "");
     return;
@@ -1449,7 +1468,7 @@ function validateFormData(d, excludeId){
       const a = minutesOf(d.in), b = minutesOf(d.out);
       if(a==null || b==null) return { ok:false, msg:"Format jam tidak valid." };
       if(b < a){
-        const sug = (b<12*60) ? fmtDuration(b+12*60) : null;
+        const sug = (b<12*60) ? hourLabel(Math.floor((b+12*60)/60)) : null;
         return { ok:false, msg:"Jam pulang "+fmtTime(d.out)+" lebih awal dari jam masuk "+fmtTime(d.in)+"." +
           (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "") };
       }
@@ -1535,21 +1554,95 @@ function renderDashboard(){
   document.getElementById("dashTelat").textContent = telat;
   document.getElementById("dashBelumPulang").textContent = belumPulang;
 }
-/* v3.3.7: ketuk kartu "Belum absen pulang" → lihat SIAPA saja yang belum pulang */
+/* v3.3.9: SEMUA 4 kartu dashboard bisa diketuk → daftar nama → ketuk nama ke aksi.
+   Hadir/Terlambat → modal Edit record hari itu. Belum absen → form "Absen Masuk".
+   Belum pulang → form "Absen Pulang" (mode dihitung otomatis dari record). */
+function openAbsenFor(empId){
+  const emp = employeeById(empId);
+  if(!emp){ toast("⚠️ Karyawan tidak ditemukan."); return; }
+  if(!emp.active){ toast("⚠️ Karyawan \""+emp.name+"\" sudah nonaktif."); return; }
+  closeModal();
+  showPage("absen");
+  document.getElementById("fDate").value = todayISO();
+  formStatus = "Hadir";
+  document.querySelectorAll("#fStatusRow .chip").forEach(function(x){ x.classList.toggle("on", x.dataset.status==="Hadir"); });
+  document.getElementById("fEmpSearch").value = "";
+  fillEmployeeSelect("");
+  const sel = document.getElementById("fEmp");
+  sel.value = empId;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+  cselSync(sel);
+  updateTimeFields();
+  document.getElementById("absenFormCard").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function dashListModal(title, intro, itemsHtml){
+  const m = showModal("<h2>"+title+"</h2>"+intro+itemsHtml+
+    "<div class='modal-actions'><button class='btn' id='dlClose'>Tutup</button></div>");
+  m.querySelector("#dlClose").onclick = closeModal;
+  return m;
+}
+function showHadirHariIni(){
+  const t = todayISO();
+  const list = recordsForDate(t).filter(function(r){ return r.status==="Hadir"; })
+    .sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
+  const m = dashListModal("🟢 Hadir Hari Ini",
+    "<p class='muted'>Karyawan yang hadir hari ini ("+fmtDateID(t)+"). Ketuk nama untuk mengedit absennya:</p>",
+    list.length===0 ? "<p class='muted'>Belum ada yang hadir hari ini.</p>" :
+    list.map(function(r){
+      return "<div class='list-item clickable' data-rec='"+r.id+"'><div class='top'><div><div class='name'>"+esc(r.name)+"</div>"+
+        "<div class='meta'>"+esc(r.dept||"-")+" • Masuk "+fmtTime(r.in)+(r.out?" • Pulang "+fmtTime(r.out):" • Belum pulang")+"</div></div><span>›</span></div></div>";
+    }).join(""));
+  m.querySelectorAll("[data-rec]").forEach(function(el){
+    el.onclick = function(){ closeModal(); openEditModal(el.dataset.rec); };
+  });
+}
+function showBelumAbsen(){
+  const t = todayISO();
+  const empIds = new Set(recordsForDate(t).map(function(r){ return r.empId; }));
+  const list = activeEmployees().filter(function(e){ return !empIds.has(e.id); })
+    .sort(function(a,b){ return a.name.localeCompare(b.name); });
+  const m = dashListModal("🔴 Belum Absen",
+    "<p class='muted'>Karyawan yang belum absen masuk hari ini ("+fmtDateID(t)+"). Ketuk nama untuk absen masuk:</p>",
+    list.length===0 ? "<p class='muted'>Semua karyawan sudah absen hari ini. 🎉</p>" :
+    list.map(function(e){
+      return "<div class='list-item clickable' data-emp='"+e.id+"'><div class='top'><div><div class='name'>"+esc(e.name)+"</div>"+
+        "<div class='meta'>"+esc(e.dept||"-")+"</div></div><span>›</span></div></div>";
+    }).join(""));
+  m.querySelectorAll("[data-emp]").forEach(function(el){
+    el.onclick = function(){ openAbsenFor(el.dataset.emp); };
+  });
+}
+function showTerlambat(){
+  const t = todayISO();
+  const list = recordsForDate(t).filter(function(r){ return isLate(r); })
+    .sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
+  const m = dashListModal("🟠 Terlambat",
+    "<p class='muted'>Karyawan yang terlambat hari ini ("+fmtDateID(t)+"). Ketuk nama untuk mengedit absennya:</p>",
+    list.length===0 ? "<p class='muted'>Tidak ada yang terlambat hari ini. 🎉</p>" :
+    list.map(function(r){
+      return "<div class='list-item clickable' data-rec='"+r.id+"'><div class='top'><div><div class='name'>"+esc(r.name)+"</div>"+
+        "<div class='meta'>"+esc(r.dept||"-")+" • Masuk "+fmtTime(r.in)+" • Telat "+lateMinutes(r)+" mnt</div></div><span>›</span></div></div>";
+    }).join(""));
+  m.querySelectorAll("[data-rec]").forEach(function(el){
+    el.onclick = function(){ closeModal(); openEditModal(el.dataset.rec); };
+  });
+}
+/* v3.3.7: ketuk kartu "Belum absen pulang" → lihat SIAPA saja yang belum pulang
+   v3.3.9: nama bisa diketuk → buka form "Absen Pulang" untuk karyawan itu */
 function showBelumPulang(){
   const t = todayISO();
   const list = recordsForDate(t).filter(function(r){ return r.status==="Hadir" && r.in && !r.out; })
     .sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
-  const body = list.length===0
-    ? "<p class='muted'>Semua yang absen masuk hari ini sudah absen pulang. 🎉</p>"
-    : "<p class='muted'>Karyawan di bawah ini sudah absen masuk tapi belum absen pulang hari ini ("+fmtDateID(t)+"):</p>" +
-      list.map(function(r){
-        return "<div class='list-item'><div class='top'><div><div class='name'>"+esc(r.name)+"</div>"+
-          "<div class='meta'>"+esc(r.dept||"-")+" • Masuk "+fmtTime(r.in)+"</div></div></div></div>";
-      }).join("");
-  showModal("<h2>🔵 Belum Absen Pulang</h2>"+body+
-    "<div class='modal-actions'><button class='btn' id='bpClose'>Tutup</button></div>")
-    .querySelector("#bpClose").onclick = closeModal;
+  const m = dashListModal("🔵 Belum Absen Pulang",
+    "<p class='muted'>Karyawan di bawah ini sudah absen masuk tapi belum absen pulang hari ini ("+fmtDateID(t)+"). Ketuk nama untuk absen pulang:</p>",
+    list.length===0 ? "<p class='muted'>Semua yang absen masuk hari ini sudah absen pulang. 🎉</p>" :
+    list.map(function(r){
+      return "<div class='list-item clickable' data-emp='"+r.empId+"'><div class='top'><div><div class='name'>"+esc(r.name)+"</div>"+
+        "<div class='meta'>"+esc(r.dept||"-")+" • Masuk "+fmtTime(r.in)+"</div></div><span>›</span></div></div>";
+    }).join(""));
+  m.querySelectorAll("[data-emp]").forEach(function(el){
+    el.onclick = function(){ openAbsenFor(el.dataset.emp); };
+  });
 }
 function renderTodayList(){
   const t = todayISO();
@@ -1845,7 +1938,7 @@ function openEditModal(id){
       }).join("")+"</div>"+
     "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><div class='time-pick'><select id='eInH'></select><span class='time-sep'>:</span><select id='eInM'></select></div></div>"+
     "<div><label>Jam pulang</label><div class='time-pick'><select id='eOutH'></select><span class='time-sep'>:</span><select id='eOutM'></select></div></div></div>"+
-    "<p class='small muted'>🕐 Pilih jam 17 sore untuk pulang sore.</p></div>"+
+    "<p class='small muted'>🕐 Pilih 5 Sore untuk pulang sore.</p></div>"+
     "<label>Lembur (opsional)</label><input type='text' id='eOvertime' value='"+((r.overtime||0)>0?fmtDuration(r.overtime):"")+"' placeholder='cth: 1:30 — kosongkan kalau tidak lembur' autocomplete='off'>"+
     "<label>Catatan</label><textarea id='eNotes'>"+esc(r.notes||"")+"</textarea>"+
     "<div class='modal-actions'>"+
@@ -2078,15 +2171,13 @@ function renderRekapPreview(){
   resultEl.classList.remove("hidden");
   document.getElementById("rekapPeriod").textContent = res.period.label+" • Dicetak: "+fmtDateID(todayISO());
   const body = document.getElementById("rekapBody");
-  let tH=0,tT=0,tA=0,tI=0;
+  /* v3.3.9: TANPA baris TOTAL di halaman (Beck: hapus totalnya di halaman).
+     TOTAL rumus SUM tetap ada di Excel Ringkasan. */
   body.innerHTML = res.rows.map(function(r){
-    tH+=r.hadir; tT+=r.terlambat; tA+=r.alpa; tI+=r.izin;
     return "<tr><td>"+esc(r.emp.name)+(r.emp.active?"":" <span class='badge Belum'>nonaktif</span>")+"</td>"+
       "<td class='num'>"+r.hadir+"</td><td class='num'>"+r.terlambat+"</td><td class='num'>"+r.alpa+"</td>"+
       "<td class='num'>"+r.izin+"</td></tr>";
-  }).join("") +
-  "<tr class='total-row'><td>TOTAL</td><td class='num'>"+tH+"</td><td class='num'>"+tT+"</td><td class='num'>"+tA+"</td>"+
-  "<td class='num'>"+tI+"</td></tr>";
+  }).join("");
   rekapCache = res;
   if(exportPeriodKey() !== lastExportPeriodKey){ onRekapPeriodChanged(); }
   document.getElementById("exportStatus").textContent = "";
@@ -3155,6 +3246,10 @@ function bindEvents(){
   });
   document.getElementById("fDate").addEventListener("change", updateTimeFields);
   document.getElementById("fEmp").addEventListener("change", updateFormModeUI);
+  /* v3.3.9: semua 4 kartu dashboard bisa diketuk → daftar nama → aksi */
+  document.getElementById("dashHadirCard").addEventListener("click", showHadirHariIni);
+  document.getElementById("dashBelumCard").addEventListener("click", showBelumAbsen);
+  document.getElementById("dashTelatCard").addEventListener("click", showTerlambat);
   document.getElementById("dashPulangCard").addEventListener("click", showBelumPulang);
   document.getElementById("btnSave").onclick = saveAttendance;
   document.getElementById("btnHeroAbsen").onclick = function(){
