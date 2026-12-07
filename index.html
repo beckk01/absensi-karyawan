@@ -192,8 +192,6 @@ input[type="range"]{width:100%; accent-color:var(--pink)}
   background-position:center; opacity:.15}
 #pageBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:cover; background-position:center top;
   background-repeat:no-repeat; opacity:.20}
-#decorCorner{position:fixed; right:8px; bottom:88px; z-index:45; pointer-events:none; max-width:120px; max-height:120px;
-  object-fit:contain; opacity:.85; filter:drop-shadow(0 4px 10px rgba(0,0,0,.15))}
 #headerDecor{height:44px; width:44px; object-fit:contain; flex-shrink:0; pointer-events:none}
 #splash{position:fixed; inset:0; z-index:300; background:var(--bg); display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:14px; transition:opacity .5s ease}
@@ -280,7 +278,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 <body>
 <div id="pageBg"></div>
 <div id="decorBg"></div>
-<img id="decorCorner" class="hidden" alt="">
 <div id="splash">
   <img id="splashLoadingImg" alt="Absensi Kerja" class="hidden">
   <img id="splashImg" alt="Dekorasi" class="hidden">
@@ -566,7 +563,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <label for="decorPos">Posisi gambar</label>
       <select id="decorPos">
         <option value="header">Header (di samping judul)</option>
-        <option value="corner">Pojok layar (kanan bawah)</option>
         <option value="background">Latar belakang halaman</option>
         <option value="splash">Layar pembuka (splash)</option>
         <option value="empty">Halaman kosong</option>
@@ -607,7 +603,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.3 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.4 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -779,6 +775,8 @@ function loadAll(){
     settings = s && typeof s === "object" ? Object.assign(defaultSettings(), s) : defaultSettings();
     if(!settings.standardStart) settings.standardStart = "07:00";
     settings.decor = Object.assign(defaultSettings().decor, (s && s.decor) || {});
+    // Migrasi: posisi "corner" sudah dihapus — pindahkan ke "header"
+    if(settings.decor.position === "corner"){ settings.decor.position = "header"; saveSettings(); }
   }catch(e){ settings = defaultSettings(); }
   if(!Array.isArray(employees)) employees = [];
   if(!Array.isArray(records)) records = [];
@@ -2240,10 +2238,9 @@ function applyPresetTheme(id){
   } else {
     const t = PRESET_THEMES.find(function(x){ return x.id===id; });
     settings.decor.activeId = id;
-    settings.decor.position = "corner";
     settings.decor.size = 100;
     settings.decor.opacity = 95;
-    toast("✅ Tema \"" + (t ? t.name : "") + "\" diterapkan (pojok layar).");
+    toast("✅ Tema \"" + (t ? t.name : "") + "\" diterapkan.");
   }
   saveSettings();
   renderDecorSettings();
@@ -2257,11 +2254,9 @@ function applyDecor(){
   const size = settings.decor.size || 100;
   const op = (settings.decor.opacity==null ? 85 : settings.decor.opacity) / 100;
   const bg = document.getElementById("decorBg");
-  const corner = document.getElementById("decorCorner");
   const header = document.getElementById("headerDecor");
   const splashImg = document.getElementById("splashImg");
   bg.style.backgroundImage = ""; bg.style.opacity = "";
-  corner.src = ""; corner.classList.add("hidden");
   header.src = ""; header.classList.add("hidden");
   splashImg.src = ""; splashImg.classList.add("hidden");
   // Placeholder di area dekorasi pengaturan
@@ -2276,12 +2271,6 @@ function applyDecor(){
     bg.style.backgroundImage = "url('"+url+"')";
     bg.style.opacity = String(op);
     bg.style.backgroundSize = size+"% auto";
-  } else if(pos==="corner"){
-    corner.src = url;
-    corner.classList.remove("hidden");
-    corner.style.opacity = String(op);
-    corner.style.maxWidth = (120*size/100)+"px";
-    corner.style.maxHeight = (120*size/100)+"px";
   } else if(pos==="header"){
     header.src = url;
     header.classList.remove("hidden");
@@ -2339,7 +2328,7 @@ function renderDollViews(){
   updatePageBg();
 }
 function updatePageBg(){
-  // Latar Barbie lembut di semua halaman — mengikuti tema aktif, terpisah dari dekorasi pojok
+  // Latar Barbie lembut di semua halaman — mengikuti tema aktif
   const pb = document.getElementById("pageBg");
   if(!pb) return;
   const img = currentDecorImage();
@@ -2772,7 +2761,7 @@ function bindEvents(){
 async function init(){
   // Tambah aturan cetak khusus print-mode
   const ps = document.createElement("style");
-  ps.textContent = "@media print{ body.print-mode .container, body.print-mode header.app-header, body.print-mode .bottom-nav, body.print-mode #splash, body.print-mode #decorBg, body.print-mode #decorCorner, body.print-mode #toastWrap{display:none !important} body.print-mode #printArea{display:block !important} }";
+  ps.textContent = "@media print{ body.print-mode .container, body.print-mode header.app-header, body.print-mode .bottom-nav, body.print-mode #splash, body.print-mode #decorBg, body.print-mode #toastWrap{display:none !important} body.print-mode #printArea{display:block !important} }";
   document.head.appendChild(ps);
   loadAll();
   seedSampleIfEmpty();
@@ -2800,7 +2789,7 @@ async function init(){
   // dan tidak ada gambar dekorasi lain. Pilihan eksplisit "Tanpa Dekorasi" (activeId "none") dihormati.
   if(settings.decor.activeId == null && !currentDecorImage()){
     settings.decor.activeId = "preset-tema-1";
-    settings.decor.position = "corner";
+    settings.decor.position = "header";
     settings.decor.size = 100;
     settings.decor.opacity = 95;
     saveSettings();
