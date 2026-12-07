@@ -669,7 +669,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.9 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.10 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -2172,7 +2172,7 @@ function renderRekapPreview(){
   document.getElementById("rekapPeriod").textContent = res.period.label+" • Dicetak: "+fmtDateID(todayISO());
   const body = document.getElementById("rekapBody");
   /* v3.3.9: TANPA baris TOTAL di halaman (Beck: hapus totalnya di halaman).
-     TOTAL rumus SUM tetap ada di Excel Ringkasan. */
+     v3.3.10: TOTAL juga dihapus dari Excel Ringkasan. */
   body.innerHTML = res.rows.map(function(r){
     return "<tr><td>"+esc(r.emp.name)+(r.emp.active?"":" <span class='badge Belum'>nonaktif</span>")+"</td>"+
       "<td class='num'>"+r.hadir+"</td><td class='num'>"+r.terlambat+"</td><td class='num'>"+r.alpa+"</td>"+
@@ -2411,7 +2411,6 @@ function buildRingkasanSheet(wb, res){
     c.alignment = { horizontal: i===0 ? "left" : "center", vertical: "middle", wrapText: true };
   });
   let r = 8;
-  const sumRefs = { hadir: [], terlambat: [], alpa: [], izin: [] };
   res.rows.forEach(function(row, idx){
     const rowEl = ws.getRow(r);
     rowEl.height = 22;
@@ -2422,49 +2421,25 @@ function buildRingkasanSheet(wb, res){
     nc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
     nc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
     const vals = [row.hadir, row.terlambat, row.alpa, row.izin];
-    const keys = ["hadir","terlambat","alpa","izin"];
     vals.forEach(function(v, i){
       const c = rowEl.getCell(i+2);
       c.value = v;
       c.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
       c.alignment = { horizontal: "center", vertical: "middle" };
       c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
-      sumRefs[keys[i]].push(ws.getColumn(i+2).letter + r);
     });
     r++;
   });
-  // Baris TOTAL — rumus SUM; pemisah hanya garis atas tipis (minimal, bukan grid)
-  const tr = ws.getRow(r);
-  tr.height = 22;
-  const topLine = { top: { style: "thin", color: { argb: "FFE58AA8" } } };
-  const tc = tr.getCell(1);
-  tc.value = "TOTAL";
-  tc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
-  tc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-  tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
-  tc.border = topLine;
-  ["hadir","terlambat","alpa","izin"].forEach(function(k, i){
-    const refs = sumRefs[k];
-    const c = tr.getCell(i+2);
-    c.value = refs.length ? { formula: "SUM("+refs.join(",")+")" } : 0;
-    c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
-    c.alignment = { horizontal: "center", vertical: "middle" };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
-    c.border = topLine;
-  });
+  // v3.3.10: TANPA baris TOTAL di Excel Ringkasan (Beck: hilangkan total di foto ringkasan)
   setupSheetPrint(ws, 7, "E");
   ws.pageSetup.orientation = "portrait";
   return ws;
 }
 function buildDetailSheet(wb, res){
-  const ws = wb.addWorksheet("Detail Harian", {
-    properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 5 }]
-  });
-  ws.getColumn(1).width = 32;
-  ws.getColumn(2).width = 78;
-  styleTitleBlock(ws, 2, res.period.label);
-  styleSectionHeader(ws, 6, 2, "DETAIL ABSEN HARIAN");
+  // v3.3.10: SATU TABEL PER HARI, berdampingan ke kanan.
+  // Tiap tabel: header tanggal (merge selebar tabel) + header kolom
+  // (Nama | Status | Bagian | Jam Masuk | Jam Pulang | Durasi | Terlambat | Lembur | Catatan)
+  // + satu baris per karyawan yang punya record di hari itu.
   const inRange = recordsInRange(res.period.start, res.period.end)
     .filter(function(r){
       const dept = document.getElementById("rekapDept").value;
@@ -2476,38 +2451,90 @@ function buildDetailSheet(wb, res){
       if(a.date!==b.date) return a.date.localeCompare(b.date);
       return (a.name||"").localeCompare(b.name||"");
     });
-  let r = 7;
-  inRange.forEach(function(rec, idx){
-    const st = displayStatus(rec);
-    const dur = calcDuration(rec);
-    const sc = STATUS_COLORS[st] || STATUS_COLORS.Hadir;
-    styleBlockName(ws, r, 2, rec.name+" — "+dayNameID(rec.date)+", "+fmtDateID(rec.date), idx%2===1 ? "FDF5F8" : "FADBE7");
-    r++;
-    styleLabelValue(ws, r, "Tanggal", excelDate(rec.date), { align: "center", numFmt: "dd/mm/yyyy" });
-    r++;
-    styleLabelValue(ws, r, "Status", st, { align: "center", bold: true, fill: sc.fill, fontColor: sc.text });
-    r++;
-    styleLabelValue(ws, r, "Bagian", rec.dept || "—");
-    r++;
-    styleLabelValue(ws, r, "Jam Masuk", rec.in ? excelTime(rec.in) : "—", { align: "center", numFmt: rec.in ? "hh:mm" : undefined });
-    r++;
-    styleLabelValue(ws, r, "Jam Pulang", rec.out ? excelTime(rec.out) : "—", { align: "center", numFmt: rec.out ? "hh:mm" : undefined });
-    r++;
-    styleLabelValue(ws, r, "Durasi", dur!=null ? excelDuration(dur) : "—", { align: "center", numFmt: dur!=null ? "[h]:mm" : undefined });
-    r++;
-    styleLabelValue(ws, r, "Terlambat", isLate(rec) ? lateMinutes(rec)+" mnt" : (rec.status==="Hadir" ? "0 mnt" : "—"), { align: "center" });
-    r++;
-    // v3.3.7: Lembur MANUAL isi pemakai (bukan hitungan otomatis) — kosong = "—"
-    styleLabelValue(ws, r, "Lembur", (rec.overtime||0)>0 ? excelDuration(rec.overtime) : "—", { align: "center", numFmt: (rec.overtime||0)>0 ? "[h]:mm" : undefined });
-    r++;
-    const notes = rec.notes || "—";
-    styleLabelValue(ws, r, "Catatan", notes, { height: notes.length>40 ? 36 : 20 });
-    r++;
-    r++; // baris kosong antar record
+  // Kelompokkan per tanggal — hanya hari yang punya minimal satu record
+  const byDate = new Map();
+  inRange.forEach(function(rec){
+    if(!byDate.has(rec.date)) byDate.set(rec.date, []);
+    byDate.get(rec.date).push(rec);
   });
-  styleBlockName(ws, r, 2, "Total: "+inRange.length+" record", "FADBE7");
-  setupSheetPrint(ws, 6, "B");
-  ws.pageSetup.orientation = "portrait";
+  const dates = Array.from(byDate.keys()).sort();
+  const HEADERS = ["Nama","Status","Bagian","Jam Masuk","Jam Pulang","Durasi","Terlambat","Lembur","Catatan"];
+  const TABLE_COLS = HEADERS.length; // 9
+  const SEP = 1; // satu kolom kosong antar tabel
+  const totalCols = dates.length ? (TABLE_COLS * dates.length + SEP * (dates.length - 1)) : TABLE_COLS;
+  const ws = wb.addWorksheet("Detail Harian", {
+    properties: { tabColor: { argb: "FFE58AA8" } },
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 8 }]
+  });
+  // Lebar kolom per tabel (diulang untuk tiap blok tabel)
+  const colWidths = [26, 12, 14, 11, 11, 10, 11, 10, 22];
+  for(let t=0; t<dates.length; t++){
+    const base = t * (TABLE_COLS + SEP) + 1;
+    for(let i=0; i<TABLE_COLS; i++) ws.getColumn(base+i).width = colWidths[i];
+    if(t < dates.length-1) ws.getColumn(base+TABLE_COLS).width = 3; // pemisah
+  }
+  if(!dates.length){
+    for(let i=0; i<TABLE_COLS; i++) ws.getColumn(i+1).width = colWidths[i];
+  }
+  styleTitleBlock(ws, totalCols, res.period.label);
+  styleSectionHeader(ws, 6, totalCols, "DETAIL ABSEN HARIAN");
+  const DATE_ROW = 7, HDR_ROW = 8, FIRST_DATA = 9;
+  dates.forEach(function(d, ti){
+    const base = ti * (TABLE_COLS + SEP) + 1; // kolom pertama tabel ini (1-based)
+    const lastCol = base + TABLE_COLS - 1;
+    const firstLetter = ws.getColumn(base).letter;
+    const lastLetter = ws.getColumn(lastCol).letter;
+    // Header tanggal — merge selebar tabel
+    const dr = ws.getRow(DATE_ROW);
+    dr.height = 24;
+    ws.mergeCells(firstLetter+DATE_ROW+":"+lastLetter+DATE_ROW);
+    const dc = dr.getCell(base);
+    dc.value = dayNameID(d)+", "+fmtDateID(d);
+    dc.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
+    dc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+TITLE_FILL } };
+    dc.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+    // Header kolom — pink, teks putih tebal, tanpa border
+    const hr = ws.getRow(HDR_ROW);
+    hr.height = 26;
+    HEADERS.forEach(function(h, i){
+      const c = hr.getCell(base+i);
+      c.value = h;
+      c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
+      c.alignment = { horizontal: i===0 ? "left" : "center", vertical: "middle", wrapText: true };
+    });
+    // Baris data — satu baris per karyawan yang punya record di hari itu
+    byDate.get(d).forEach(function(rec, idx){
+      const r = FIRST_DATA + idx;
+      const row = ws.getRow(r);
+      row.height = 22;
+      const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
+      const st = displayStatus(rec);
+      const dur = calcDuration(rec);
+      const sc = STATUS_COLORS[st] || STATUS_COLORS.Hadir;
+      const vals = [
+        { v: rec.name, align: "left" },
+        { v: st, align: "center", bold: true, fill: sc.fill, fontColor: sc.text },
+        { v: rec.dept || "—", align: "left" },
+        { v: rec.in ? excelTime(rec.in) : "—", align: "center", numFmt: rec.in ? "hh:mm" : undefined },
+        { v: rec.out ? excelTime(rec.out) : "—", align: "center", numFmt: rec.out ? "hh:mm" : undefined },
+        { v: dur!=null ? excelDuration(dur) : "—", align: "center", numFmt: dur!=null ? "[h]:mm" : undefined },
+        { v: isLate(rec) ? lateMinutes(rec)+" mnt" : (rec.status==="Hadir" ? "0 mnt" : "—"), align: "center" },
+        // v3.3.7: Lembur MANUAL isi pemakai (bukan hitungan otomatis) — kosong = "—"
+        { v: (rec.overtime||0)>0 ? excelDuration(rec.overtime) : "—", align: "center", numFmt: (rec.overtime||0)>0 ? "[h]:mm" : undefined },
+        { v: rec.notes || "—", align: "left" }
+      ];
+      vals.forEach(function(o, i){
+        const c = row.getCell(base+i);
+        c.value = o.v;
+        c.font = { name: "Calibri", size: 11, bold: !!o.bold, color: { argb: "FF"+(o.fontColor||"3A2A32") } };
+        c.alignment = { horizontal: o.align, vertical: "middle", wrapText: true };
+        if(o.numFmt) c.numFmt = o.numFmt;
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+(o.fill||zebra) } };
+      });
+    });
+  });
+  setupSheetPrint(ws, HDR_ROW, ws.getColumn(totalCols).letter);
   return ws;
 }
 function buildMatriksSheet(wb, res){
