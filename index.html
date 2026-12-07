@@ -189,6 +189,8 @@ input[type="range"]{width:100%; accent-color:var(--pink)}
 /* ============ DEKORASI ============ */
 #decorBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:contain; background-repeat:no-repeat;
   background-position:center; opacity:.15}
+#pageBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:cover; background-position:center top;
+  background-repeat:no-repeat; opacity:.12}
 #decorCorner{position:fixed; right:8px; bottom:88px; z-index:45; pointer-events:none; max-width:120px; max-height:120px;
   object-fit:contain; opacity:.85; filter:drop-shadow(0 4px 10px rgba(0,0,0,.15))}
 #headerDecor{height:44px; width:44px; object-fit:contain; flex-shrink:0; pointer-events:none}
@@ -275,6 +277,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 </style>
 </head>
 <body>
+<div id="pageBg"></div>
 <div id="decorBg"></div>
 <img id="decorCorner" class="hidden" alt="">
 <div id="splash">
@@ -327,14 +330,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 
       <label for="fDate">Tanggal</label>
       <input type="date" id="fDate">
-
-      <label>Shift</label>
-      <div class="chip-row" id="fShiftRow">
-        <button type="button" class="chip on" data-shift="Pagi">☀️ Pagi</button>
-        <button type="button" class="chip" data-shift="Siang">🌤️ Siang</button>
-        <button type="button" class="chip" data-shift="Malam">🌙 Malam</button>
-      </div>
-      <div class="small muted" id="shiftInfo" style="margin-top:6px"></div>
 
       <label>Status kehadiran</label>
       <div class="chip-row" id="fStatusRow">
@@ -496,6 +491,9 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       </div>
       <div class="card">
         <h3>⬇️ Export &amp; Bagikan</h3>
+        <label for="exportFileName">Nama file</label>
+        <input type="text" id="exportFileName" autocomplete="off" spellcheck="false" placeholder="Absen Admin - DD-MM-YYYY sampai DD-MM-YYYY">
+        <p class="small muted">Otomatis ikut periode. Bisa diubah.</p>
         <button class="btn" id="btnExportXlsx">📗 Export Excel (.xlsx)</button>
         <button class="btn btn-secondary" id="btnExportCsv">📄 Export CSV</button>
         <button class="btn btn-secondary" id="btnExportPdf">🖨️ Export PDF / Cetak</button>
@@ -507,7 +505,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div class="empty-illustration"></div>
       <div class="emoji">📭</div>
       <h3>Tidak ada data pada periode ini</h3>
-      <p>Belum ada absensi pada periode yang dipilih.<br>Coba pilih periode lain atau tambahkan absen dulu.</p>
+      <p>Belum ada absensi di periode ini. Coba periode lain.</p>
     </div>
   </section>
 
@@ -528,44 +526,37 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 
     <div class="card">
       <h2>👥 Daftar Karyawan</h2>
-      <p class="muted small">Karyawan yang dihapus tetap muncul di riwayat &amp; rekap lama.</p>
+      <p class="muted small">Karyawan yang dihapus tetap ada di riwayat lama.</p>
       <label for="eName">Nama karyawan</label>
       <input type="text" id="eName" placeholder="Nama lengkap">
-      <div class="row">
-        <div>
-          <label for="eNik">NIK / ID (opsional)</label>
-          <input type="text" id="eNik" placeholder="Contoh: 001">
-        </div>
-        <div>
-          <label for="eDept">Bagian / departemen</label>
-          <input type="text" id="eDept" placeholder="Contoh: Produksi">
-        </div>
-      </div>
+      <label for="eDept">Bagian / departemen</label>
+      <input type="text" id="eDept" placeholder="Contoh: Produksi">
       <button class="btn" id="btnAddEmp">＋ Tambah Karyawan</button>
       <div id="empList" style="margin-top:14px"></div>
     </div>
 
     <div class="card">
-      <h2>🕐 Jam Shift &amp; Aturan</h2>
-      <div id="shiftSettings"></div>
-      <label for="sTolerance">Toleransi terlambat (menit)</label>
+      <h2>🕐 Jam Kerja</h2>
+      <label for="sStdStart">Jam masuk standar</label>
+      <input type="time" id="sStdStart" value="07:00">
+      <label for="sTolerance">Toleransi telat (menit)</label>
       <input type="number" id="sTolerance" min="0" max="120" step="1">
-      <label for="sNormalHours">Jam kerja normal per hari (jam)</label>
+      <label for="sNormalHours">Jam kerja normal / hari</label>
       <input type="number" id="sNormalHours" min="1" max="24" step="0.5">
-      <div class="switch-row"><div><b>Abaikan hari Minggu</b><br><span class="muted small">Hari Minggu tanpa absen tidak dihitung Alpa di rekap</span></div>
+      <div class="switch-row"><div><b>Abaikan hari Minggu</b><br><span class="muted small">Minggu tanpa absen bukan Alpa</span></div>
         <label class="switch"><input type="checkbox" id="sIgnoreSunday"><span class="slider"></span></label></div>
-      <div class="switch-row"><div><b>Abaikan hari libur</b><br><span class="muted small">Tanggal libur di bawah tidak dihitung Alpa di rekap</span></div>
+      <div class="switch-row"><div><b>Abaikan hari libur</b><br><span class="muted small">Tanggal libur bukan Alpa</span></div>
         <label class="switch"><input type="checkbox" id="sIgnoreHoliday"><span class="slider"></span></label></div>
-      <label for="sHolidays">Tanggal libur (satu per baris, format yyyy-mm-dd)</label>
+      <label for="sHolidays">Tanggal libur (yyyy-mm-dd, satu per baris)</label>
       <textarea id="sHolidays" placeholder="2026-12-25&#10;2027-01-01"></textarea>
       <button class="btn" id="btnSaveRules">💾 Simpan Aturan</button>
     </div>
 
     <div class="card">
       <h2>🎨 Dekorasi Gambar</h2>
-      <p class="muted small">Upload gambar ilustrasi Anda sendiri (PNG transparan disarankan). Gambar disimpan di perangkat dan dikompres otomatis.</p>
+      <p class="muted small">Upload gambar sendiri (PNG transparan lebih bagus). Tersimpan di perangkat.</p>
       <h3 class="sect-title" style="margin-top:6px">💗 Tema Bawaan</h3>
-      <p class="muted small">Pilih salah satu tema — langsung diterapkan sebagai dekorasi (pojok layar). Posisi, ukuran, dan transparansi tetap bisa diubah di bawah.</p>
+      <p class="muted small">Pilih tema — langsung terpasang. Posisi & ukuran bisa diubah di bawah.</p>
       <div id="presetThemeGrid" class="preset-grid"></div>
       <div id="decorPlaceholder"></div>
       <label for="decorUpload">Upload gambar (bisa beberapa)</label>
@@ -577,13 +568,13 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
         <option value="corner">Pojok layar (kanan bawah)</option>
         <option value="background">Latar belakang halaman</option>
         <option value="splash">Layar pembuka (splash)</option>
-        <option value="empty">Halaman kosong (empty state)</option>
+        <option value="empty">Halaman kosong</option>
       </select>
       <label for="decorSize">Ukuran: <span id="decorSizeVal">100%</span></label>
       <input type="range" id="decorSize" min="40" max="200" step="10" value="100">
       <label for="decorOpacity">Transparansi: <span id="decorOpacityVal">85%</span></label>
       <input type="range" id="decorOpacity" min="10" max="100" step="5" value="85">
-      <div class="switch-row"><div><b>Rotasi otomatis</b><br><span class="muted small">Ganti gambar otomatis jika ada banyak gambar</span></div>
+      <div class="switch-row"><div><b>Rotasi otomatis</b><br><span class="muted small">Ganti gambar otomatis</span></div>
         <label class="switch"><input type="checkbox" id="decorRotate"><span class="slider"></span></label></div>
       <label for="decorInterval">Interval rotasi (detik)</label>
       <input type="number" id="decorInterval" min="3" max="60" step="1" value="5">
@@ -615,7 +606,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 1.0 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.2 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -705,6 +696,12 @@ function minutesOf(t){
   const m = (+p[0])*60 + (+p[1]);
   return isNaN(m) ? null : m;
 }
+function fmtTime(hhmm){
+  // Satu format jam untuk semua tampilan (HH:MM) supaya konsisten di mana pun
+  const m = minutesOf(hhmm);
+  if(m==null) return "—";
+  return pad(Math.floor(m/60))+":"+pad(m%60);
+}
 function fmtDuration(totalMin){
   if(totalMin==null || isNaN(totalMin) || totalMin<0) return "-";
   const h = Math.floor(totalMin/60), m = Math.round(totalMin%60);
@@ -759,11 +756,7 @@ let pinResolver = null;
 function defaultSettings(){
   return {
     company: "PT Maju Bersama",
-    shiftTimes: {
-      Pagi:  { start: "07:00", end: "15:00" },
-      Siang: { start: "15:00", end: "23:00" },
-      Malam: { start: "23:00", end: "07:00" }
-    },
+    standardStart: "07:00",
     lateTolerance: 15,
     normalHours: 8,
     ignoreSunday: true,
@@ -780,7 +773,7 @@ function loadAll(){
   try{
     const s = JSON.parse(localStorage.getItem(LS_SET) || "null");
     settings = s && typeof s === "object" ? Object.assign(defaultSettings(), s) : defaultSettings();
-    settings.shiftTimes = Object.assign(defaultSettings().shiftTimes, (s && s.shiftTimes) || {});
+    if(!settings.standardStart) settings.standardStart = "07:00";
     settings.decor = Object.assign(defaultSettings().decor, (s && s.decor) || {});
   }catch(e){ settings = defaultSettings(); }
   if(!Array.isArray(employees)) employees = [];
@@ -794,13 +787,13 @@ function saveSettings(){ localStorage.setItem(LS_SET, JSON.stringify(settings));
 function seedSampleIfEmpty(){
   if(employees.length>0 || records.length>0) return;
   const t = todayISO();
-  const e1 = { id: uid(), name: "Contoh — Budi Santoso", nik: "001", dept: "Produksi", active: true, sample: true };
-  const e2 = { id: uid(), name: "Contoh — Siti Rahmawati", nik: "002", dept: "Produksi", active: true, sample: true };
-  const e3 = { id: uid(), name: "Contoh — Agus Prasetyo", nik: "003", dept: "Gudang", active: true, sample: true };
+  const e1 = { id: uid(), name: "Contoh — Budi Santoso", dept: "Produksi", active: true, sample: true };
+  const e2 = { id: uid(), name: "Contoh — Siti Rahmawati", dept: "Produksi", active: true, sample: true };
+  const e3 = { id: uid(), name: "Contoh — Agus Prasetyo", dept: "Gudang", active: true, sample: true };
   employees = [e1, e2, e3];
   records = [
-    { id: uid(), empId: e1.id, name: e1.name, dept: e1.dept, date: t, in: "07:05", out: "15:10", shift: "Pagi", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true },
-    { id: uid(), empId: e2.id, name: e2.name, dept: e2.dept, date: t, in: "07:20", out: "15:00", shift: "Pagi", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true }
+    { id: uid(), empId: e1.id, name: e1.name, dept: e1.dept, date: t, in: "07:05", out: "15:10", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true },
+    { id: uid(), empId: e2.id, name: e2.name, dept: e2.dept, date: t, in: "07:20", out: "15:00", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true }
   ];
   saveEmployees(); saveRecords();
 }
@@ -932,29 +925,25 @@ async function requirePinIfSet(actionLabel){
 }
 
 /* ---------- LOGIKA ABSEN ---------- */
-function getShift(name){ return settings.shiftTimes[name] || settings.shiftTimes.Pagi; }
-function isNightShift(shift){ return shift === "Malam"; }
+function stdStart(){ return settings.standardStart || "07:00"; }
 function calcDuration(rec){
   if(!rec.in || !rec.out) return null;
   const a = minutesOf(rec.in), b = minutesOf(rec.out);
   if(a==null || b==null) return null;
-  let diff = b - a;
-  if(diff < 0){
-    if(isNightShift(rec.shift)) diff += 24*60;
-    else return null;
-  }
+  const diff = b - a;
+  if(diff < 0) return null;
   return diff;
 }
 function isLate(rec){
   if(rec.status !== "Hadir" || !rec.in) return false;
-  const start = minutesOf(getShift(rec.shift).start);
+  const start = minutesOf(stdStart());
   const inn = minutesOf(rec.in);
   if(start==null || inn==null) return false;
   return inn > start + (settings.lateTolerance||0);
 }
 function lateMinutes(rec){
   if(!isLate(rec)) return 0;
-  return minutesOf(rec.in) - minutesOf(getShift(rec.shift).start);
+  return minutesOf(rec.in) - minutesOf(stdStart());
 }
 function displayStatus(rec){
   if(rec.status === "Hadir" && isLate(rec)) return "Terlambat";
@@ -997,7 +986,6 @@ function showPage(name){
 }
 
 /* ---------- FORM ABSEN ---------- */
-let formShift = "Pagi";
 let formStatus = "Hadir";
 
 function fillEmployeeSelect(filterText){
@@ -1020,15 +1008,11 @@ function fillEmployeeSelect(filterText){
     sel.appendChild(o);
   });
   if(prev && list.some(function(e){ return e.id===prev; })) sel.value = prev;
-  updateShiftInfo();
+  updateTimeFields();
 }
-function updateShiftInfo(){
-  const s = getShift(formShift);
-  const el = document.getElementById("shiftInfo");
-  el.textContent = "Jam shift "+formShift+": "+s.start+" – "+s.end+" (toleransi terlambat "+(settings.lateTolerance||0)+" menit)";
+function updateTimeFields(){
   const timeFields = document.getElementById("timeFields");
-  const needTime = (formStatus === "Hadir");
-  timeFields.style.display = needTime ? "" : "none";
+  timeFields.style.display = (formStatus === "Hadir") ? "" : "none";
   updateDurPreview();
 }
 function updateDurPreview(){
@@ -1037,11 +1021,11 @@ function updateDurPreview(){
   const inn = document.getElementById("fIn").value;
   const out = document.getElementById("fOut").value;
   if(!inn && !out){ el.textContent = ""; return; }
-  if(!inn || !out){ el.textContent = "Isi jam masuk dan jam pulang untuk melihat durasi."; return; }
-  const rec = { in: inn, out: out, shift: formShift, status: "Hadir" };
+  if(!inn || !out){ el.textContent = "Isi jam masuk & pulang dulu."; return; }
+  const rec = { in: inn, out: out, status: "Hadir" };
   const dur = calcDuration(rec);
   if(dur==null){
-    el.textContent = "⚠️ Jam pulang lebih awal dari jam masuk. (Shift malam boleh pulang lewat tengah malam.)";
+    el.textContent = "⚠️ Jam pulang lebih awal dari jam masuk.";
     return;
   }
   let txt = "Durasi: "+fmtDuration(dur)+" ("+fmtDurationLong(dur)+")";
@@ -1054,7 +1038,6 @@ function collectForm(){
   return {
     empId: document.getElementById("fEmp").value,
     date: document.getElementById("fDate").value,
-    shift: formShift,
     status: formStatus,
     in: document.getElementById("fIn").value,
     out: document.getElementById("fOut").value,
@@ -1070,8 +1053,8 @@ function validateFormData(d, excludeId){
     if(!d.out) return { ok:false, msg:"Jam pulang wajib diisi untuk status Hadir." };
     const a = minutesOf(d.in), b = minutesOf(d.out);
     if(a==null || b==null) return { ok:false, msg:"Format jam tidak valid." };
-    if(b < a && d.shift !== "Malam")
-      return { ok:false, msg:"Jam pulang ("+d.out+") lebih awal dari jam masuk ("+d.in+"). Periksa kembali — kecuali shift Malam yang pulang lewat tengah malam." };
+    if(b < a)
+      return { ok:false, msg:"Jam pulang lebih awal dari jam masuk." };
   }
   return { ok:true };
 }
@@ -1085,25 +1068,25 @@ async function saveAttendance(){
   if(dup){
     const ok = await confirmModal(
       "Sudah Ada Absen",
-      "Karyawan <b>"+esc(emp.name)+"</b> sudah absen pada <b>"+fmtDateID(d.date)+"</b> (status: "+esc(displayStatus(dup))+").<br>Apakah data lama diganti dengan data baru ini?",
+      "Karyawan <b>"+esc(emp.name)+"</b> sudah absen "+fmtDateID(d.date)+" ("+esc(displayStatus(dup))+"). Ganti dengan data baru?",
       "Ya, Ganti Data Lama", false);
     if(!ok) return;
     Object.assign(dup, {
-      in: d.in, out: d.out, shift: d.shift, status: d.status, notes: d.notes, updatedAt: Date.now()
+      in: d.in, out: d.out, status: d.status, notes: d.notes, updatedAt: Date.now()
     });
     saveRecords();
-    showSuccessModal(emp.name, d.date, d.in, d.out, d.shift, displayStatus(dup));
+    showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(dup));
     afterDataChange();
     return;
   }
   const rec = {
     id: uid(), empId: d.empId, name: emp.name, dept: emp.dept || "",
-    date: d.date, in: d.in, out: d.out, shift: d.shift, status: d.status,
+    date: d.date, in: d.in, out: d.out, status: d.status,
     notes: d.notes, createdAt: Date.now(), updatedAt: Date.now()
   };
   records.push(rec);
   saveRecords();
-  showSuccessModal(emp.name, d.date, d.in, d.out, d.shift, displayStatus(rec));
+  showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(rec));
   document.getElementById("fIn").value = "";
   document.getElementById("fOut").value = "";
   document.getElementById("fNotes").value = "";
@@ -1136,16 +1119,16 @@ function renderTodayList(){
   const list = recordsForDate(t).slice().sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
   const wrap = document.getElementById("todayList");
   if(list.length===0){
-    wrap.innerHTML = '<p class="muted center" style="padding:12px 0">Belum ada absen hari ini ('+fmtDateID(t)+').</p>';
+    wrap.innerHTML = '<p class="muted center" style="padding:12px 0">Belum ada absen hari ini.</p>';
     return;
   }
   wrap.innerHTML = list.map(function(r){
     const st = displayStatus(r);
     const dur = calcDuration(r);
     return '<div class="list-item"><div class="top"><div><div class="name">'+esc(r.name)+'</div>'+
-      '<div class="meta">'+esc(r.dept||"-")+' • Shift '+esc(r.shift)+' • '+esc(dayNameID(r.date))+'</div></div>'+
+      '<div class="meta">'+esc(r.dept||"-")+' • '+esc(dayNameID(r.date))+'</div></div>'+
       '<span class="badge '+st+'">'+st+'</span></div>'+
-      '<div class="times">'+(r.in? esc(r.in)+" – "+esc(r.out||"—") : "Tanpa jam")+
+      '<div class="times">'+(r.in? fmtTime(r.in)+" – "+(r.out?fmtTime(r.out):"—") : "Tanpa jam")+
       (dur!=null ? ' • Durasi '+fmtDuration(dur) : '')+
       (isLate(r) ? ' • ⏰ Telat '+lateMinutes(r)+' mnt' : '')+'</div>'+
       (r.notes? '<div class="meta">📝 '+esc(r.notes)+'</div>' : '')+
@@ -1162,19 +1145,19 @@ function renderEmpList(){
   }
   wrap.innerHTML = employees.map(function(e){
     return '<div class="emp-row"><div class="info"><b>'+esc(e.name)+(e.sample?' <span class="badge Belum">Contoh</span>':'')+'</b>'+
-      '<span>'+esc(e.nik? "NIK: "+e.nik+" • " : "")+esc(e.dept||"Tanpa bagian")+(e.active?"":" • (nonaktif)")+'</span></div>'+
+      '<span>'+esc(e.dept||"Tanpa bagian")+(e.active?"":" • (nonaktif)")+'</span></div>'+
       '<button class="mini-btn danger" data-del-emp="'+e.id+'">🗑️ Hapus</button></div>';
   }).join("");
   wrap.querySelectorAll("[data-del-emp]").forEach(function(btn){
     btn.onclick = function(){ deleteEmployee(btn.dataset.delEmp); };
   });
 }
-async function addEmployee(name, nik, dept){
+async function addEmployee(name, dept){
   name = (name||"").trim();
   if(!name){ toast("⚠️ Nama karyawan wajib diisi."); return null; }
   const dup = employees.find(function(e){ return e.name.trim().toLowerCase()===name.toLowerCase(); });
   if(dup){ toast("⚠️ Nama \""+name+"\" sudah ada di daftar."); return null; }
-  const e = { id: uid(), name: name, nik: (nik||"").trim(), dept: (dept||"").trim(), active: true };
+  const e = { id: uid(), name: name, dept: (dept||"").trim(), active: true };
   employees.push(e);
   saveEmployees();
   fillEmployeeSelect(document.getElementById("fEmpSearch").value);
@@ -1248,9 +1231,9 @@ function renderHistory(){
     const dur = calcDuration(r);
     const ot = calcOvertime(r);
     return '<div class="list-item"><div class="top"><div><div class="name">'+esc(r.name)+'</div>'+
-      '<div class="meta">'+fmtDateID(r.date)+' • '+esc(dayNameID(r.date))+' • Shift '+esc(r.shift)+' • '+esc(r.dept||"-")+'</div></div>'+
+      '<div class="meta">'+fmtDateID(r.date)+' • '+esc(dayNameID(r.date))+' • '+esc(r.dept||"-")+'</div></div>'+
       '<span class="badge '+st+'">'+st+'</span></div>'+
-      '<div class="times">'+(r.in? "Masuk "+esc(r.in)+" • Pulang "+esc(r.out||"—") : "Tanpa jam")+
+      '<div class="times">'+(r.in? "Masuk "+fmtTime(r.in)+" • Pulang "+(r.out?fmtTime(r.out):"—") : "Tanpa jam")+
       (dur!=null ? ' • Durasi '+fmtDuration(dur) : '')+
       (ot>0 ? ' • Lembur '+fmtDuration(ot) : '')+
       (isLate(r) ? ' • ⏰ Telat '+lateMinutes(r)+' mnt' : '')+'</div>'+
@@ -1300,10 +1283,6 @@ function openEditModal(id){
     "<h2>✏️ Edit Absen</h2>"+
     "<p class='muted'>"+esc(r.name)+" • "+fmtDateID(r.date)+"</p>"+
     "<label>Tanggal</label><input type='date' id='eDate' value='"+esc(r.date)+"'>"+
-    "<label>Shift</label><div class='chip-row' id='eShiftRow'>"+
-      ["Pagi","Siang","Malam"].map(function(s){
-        return "<button type='button' class='chip"+(r.shift===s?" on":"")+"' data-shift='"+s+"'>"+s+"</button>";
-      }).join("")+"</div>"+
     "<label>Status</label><div class='chip-row' id='eStatusRow'>"+
       ["Hadir","Izin","Sakit","Cuti","Alpa"].map(function(s){
         return "<button type='button' class='chip"+(r.status===s?" on":"")+"' data-status='"+s+"'>"+s+"</button>";
@@ -1314,17 +1293,11 @@ function openEditModal(id){
     "<div class='modal-actions'>"+
     "<button class='btn btn-ghost' id='eCancel'>Batal</button>"+
     "<button class='btn' id='eSave'>💾 Simpan Perubahan</button></div>");
-  let shift = r.shift, status = r.status;
+  let status = r.status;
   const syncTime = function(){
     m.querySelector("#eTimeFields").style.display = (status==="Hadir") ? "" : "none";
   };
   syncTime();
-  m.querySelectorAll("#eShiftRow .chip").forEach(function(c){
-    c.onclick = function(){
-      m.querySelectorAll("#eShiftRow .chip").forEach(function(x){ x.classList.remove("on"); });
-      c.classList.add("on"); shift = c.dataset.shift;
-    };
-  });
   m.querySelectorAll("#eStatusRow .chip").forEach(function(c){
     c.onclick = function(){
       m.querySelectorAll("#eStatusRow .chip").forEach(function(x){ x.classList.remove("on"); });
@@ -1336,14 +1309,14 @@ function openEditModal(id){
     const okPin = await requirePinIfSet("Edit Data Absen");
     if(!okPin) return;
     const d = {
-      empId: r.empId, date: m.querySelector("#eDate").value, shift: shift, status: status,
+      empId: r.empId, date: m.querySelector("#eDate").value, status: status,
       in: m.querySelector("#eIn").value, out: m.querySelector("#eOut").value,
       notes: m.querySelector("#eNotes").value.trim()
     };
     const v = validateFormData(d, r.id);
     if(!v.ok){ toast("⚠️ "+v.msg); return; }
     const dup = findDuplicate(d.empId, d.date, r.id);
-    if(dup){ toast("⚠️ Karyawan ini sudah punya absen di tanggal "+fmtDateID(d.date)+"."); return; }
+    if(dup){ toast("⚠️ Sudah ada absen di tanggal "+fmtDateID(d.date)+"."); return; }
     Object.assign(r, d, { updatedAt: Date.now() });
     saveRecords();
     closeModal();
@@ -1391,6 +1364,7 @@ function updateWeekLabel(){
   const e = addDaysISO(s, 6);
   document.getElementById("weekLabel").textContent =
     "Periode: Senin "+fmtDateID(s)+" s/d Minggu "+fmtDateID(e);
+  onRekapPeriodChanged();
 }
 function getRekapPeriod(){
   if(rekapTab==="mingguan"){
@@ -1468,8 +1442,8 @@ function renderRekapEmpList(){
 }
 function computeRekap(){
   const p = getRekapPeriod();
-  if(!p.start || !p.end) return { error: "Pilih dulu tanggal periode rekap." };
-  if(p.end < p.start) return { error: "Tanggal akhir ("+fmtDateID(p.end)+") tidak boleh lebih awal dari tanggal awal ("+fmtDateID(p.start)+")." };
+  if(!p.start || !p.end) return { error: "Pilih tanggal periode dulu." };
+  if(p.end < p.start) return { error: "Tanggal akhir tidak boleh sebelum tanggal awal." };
   const dept = document.getElementById("rekapDept").value;
   const dates = dateListInRange(p.start, p.end);
   const inRange = recordsInRange(p.start, p.end);
@@ -1508,17 +1482,14 @@ function computeRekap(){
         else if(r.status==="Cuti") row.cuti++;
         else if(r.status==="Alpa") row.alpa++;
       } else {
-        // Tanpa catatan
+        // Tanpa catatan: Alpa hanya untuk hari yang sudah lewat (sebelum hari ini)
         if(isIgnoredDay(d)){
           row.days[d] = { code: "-", status: "Libur", rec: null };
+        } else if(e.active && d < todayISO()){
+          row.days[d] = { code: "A", status: "Alpa", rec: null };
+          row.alpa++;
         } else {
-          // Hanya karyawan aktif yang dihitung Alpa; karyawan nonaktif tanpa record = kosong
-          if(e.active){
-            row.days[d] = { code: "A", status: "Alpa", rec: null };
-            row.alpa++;
-          } else {
-            row.days[d] = { code: "-", status: "-", rec: null };
-          }
+          row.days[d] = { code: "-", status: "-", rec: null };
         }
       }
     });
@@ -1555,6 +1526,7 @@ function renderRekapPreview(){
   "<td class='num'>"+tS+"</td><td class='num'>"+tC+"</td><td class='num'>"+tA+"</td>"+
   "<td class='num'>"+fmtDuration(tMin)+"</td><td class='num'>"+fmtDuration(tOt)+"</td></tr>";
   rekapCache = res;
+  if(exportPeriodKey() !== lastExportPeriodKey){ onRekapPeriodChanged(); }
   document.getElementById("exportStatus").textContent = "";
   renderPrintArea();
 }
@@ -1630,16 +1602,17 @@ async function ensureExcelJS(){
 }
 function excelDate(iso){
   const d = parseISO(iso);
-  return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : null;
+  // UTC agar tanggal tidak geser di zona waktu lain (mis. WIB)
+  return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : null;
 }
 function excelTime(hhmm){
   const m = minutesOf(hhmm);
   if(m==null) return null;
-  return new Date(1899, 11, 30, Math.floor(m/60), m%60, 0);
+  return new Date(Date.UTC(1899, 11, 30, Math.floor(m/60), m%60, 0));
 }
 function excelDuration(min){
   if(min==null || min<0) return null;
-  return new Date(1899, 11, 30, Math.floor(min/60), Math.round(min%60), 0);
+  return new Date(Date.UTC(1899, 11, 30, Math.floor(min/60), Math.round(min%60), 0));
 }
 const THIN_BORDER = { top:{style:"thin",color:{argb:"FFE8D5DC"}}, left:{style:"thin",color:{argb:"FFE8D5DC"}},
   bottom:{style:"thin",color:{argb:"FFE8D5DC"}}, right:{style:"thin",color:{argb:"FFE8D5DC"}} };
@@ -1765,7 +1738,7 @@ function buildDetailSheet(wb, res){
     properties: { tabColor: { argb: "FFE58AA8" } },
     views: [{ showGridLines: false, state: "frozen", xSplit: 2, ySplit: 5 }]
   });
-  const headers = ["No","Nama","Bagian","Tanggal","Hari","Shift","Jam Masuk","Jam Pulang","Durasi","Status","Terlambat","Lembur","Catatan"];
+  const headers = ["No","Nama","Bagian","Tanggal","Hari","Jam Masuk","Jam Pulang","Durasi","Status","Terlambat","Lembur","Catatan"];
   styleTitleBlock(ws, headers.length, res.period.label);
   styleHeaderRow(ws, 5, headers);
   const inRange = recordsInRange(res.period.start, res.period.end)
@@ -1787,7 +1760,7 @@ function buildDetailSheet(wb, res){
     const st = displayStatus(r);
     const dur = calcDuration(r);
     const sc = STATUS_COLORS[st] || STATUS_COLORS.Hadir;
-    const vals = [idx+1, r.name, r.dept, excelDate(r.date), dayNameID(r.date), r.shift,
+    const vals = [idx+1, r.name, r.dept, excelDate(r.date), dayNameID(r.date),
       excelTime(r.in), excelTime(r.out), excelDuration(dur), st,
       isLate(r) ? lateMinutes(r) : (r.status==="Hadir" ? 0 : null),
       excelDuration(calcOvertime(r)), r.notes||""];
@@ -1795,12 +1768,12 @@ function buildDetailSheet(wb, res){
       const c = row.getCell(ci+1);
       c.value = v;
       let fill = zebra, align = "center", numFmt;
-      if(ci===1 || ci===12) align = "left";
+      if(ci===1 || ci===11) align = "left";
       if(ci===3) numFmt = "dd/mm/yyyy";
-      if(ci===6 || ci===7 || ci===8 || ci===11) numFmt = "hh:mm";
-      if(ci===9){ fill = sc.fill; }
+      if(ci===5 || ci===6 || ci===7 || ci===10) numFmt = "hh:mm";
+      if(ci===8){ fill = sc.fill; }
       styleDataCell(c, { align: align, fill: fill, numFmt: numFmt });
-      if(ci===9) c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF"+sc.text } };
+      if(ci===8) c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF"+sc.text } };
     });
   });
   // Baris total
@@ -1812,20 +1785,20 @@ function buildDetailSheet(wb, res){
   ["D","E","F","G","H","I"].forEach(function(){});
   if(inRange.length>0){
     tr.getCell(4).value = { formula: "COUNTA(D"+startRow+":D"+endRow+")" };
-    tr.getCell(9).value = { formula: "SUM(I"+startRow+":I"+endRow+")" };
+    tr.getCell(8).value = { formula: "SUM(H"+startRow+":H"+endRow+")" };
+    tr.getCell(10).value = { formula: "SUM(J"+startRow+":J"+endRow+")" };
     tr.getCell(11).value = { formula: "SUM(K"+startRow+":K"+endRow+")" };
-    tr.getCell(12).value = { formula: "SUM(L"+startRow+":L"+endRow+")" };
   }
   for(let i=1;i<=headers.length;i++){
     const c = tr.getCell(i);
     styleDataCell(c, { align: i===2 ? "left" : "center", fill: "FADBE7", border: THICK_TOP, bold: true,
-      numFmt: (i===9||i===12) ? "hh:mm" : undefined });
+      numFmt: (i===8||i===11) ? "hh:mm" : undefined });
   }
-  ws.autoFilter = { from: "A5", to: "M5" };
-  setupSheetPrint(ws, 5, "M");
+  ws.autoFilter = { from: "A5", to: "L5" };
+  setupSheetPrint(ws, 5, "L");
   autoWidths(ws, headers.length, 8, 40);
   ws.getColumn(2).width = Math.max(ws.getColumn(2).width, 24);
-  ws.getColumn(13).width = Math.max(ws.getColumn(13).width, 22);
+  ws.getColumn(12).width = Math.max(ws.getColumn(12).width, 22);
   return ws;
 }
 function buildMatriksSheet(wb, res){
@@ -1921,15 +1894,56 @@ function buildMatriksSheet(wb, res){
   for(let i=2;i<=colCount;i++) ws.getColumn(i).width = 7;
   return ws;
 }
+/* ---------- NAMA FILE EXPORT ---------- */
+let exportFileNameManual = false; // true kalau user sudah mengetik sendiri di input nama file
+let lastExportPeriodKey = null;
+
+function fmtDateFile(iso){
+  const d = parseISO(iso); if(!d) return "";
+  return pad(d.getDate())+"-"+pad(d.getMonth()+1)+"-"+d.getFullYear();
+}
+function autoExportFileName(){
+  const p = getRekapPeriod();
+  if(!p || !p.start || !p.end) return "Absen Admin";
+  return "Absen Admin - "+fmtDateFile(p.start)+" sampai "+fmtDateFile(p.end);
+}
+function exportPeriodKey(){
+  const p = getRekapPeriod();
+  return (p && p.start && p.end) ? p.start+"|"+p.end : "";
+}
+function refreshExportFileName(){
+  if(exportFileNameManual) return;
+  const input = document.getElementById("exportFileName");
+  if(input) input.value = autoExportFileName();
+}
+function onRekapPeriodChanged(){
+  // Periode baru -> nama otomatis baru; edit manual lama tidak berlaku lagi
+  exportFileNameManual = false;
+  lastExportPeriodKey = exportPeriodKey();
+  refreshExportFileName();
+}
+function sanitizeExportFileName(name, ext){
+  let base = String(name||"").replace(/[\\/:*?"<>|\u0000-\u001F]/g, "").replace(/\s+/g, " ").trim();
+  base = base.replace(/\.(xlsx|xls|csv|pdf|txt|doc|docx|ods)$/i, "").trim();
+  if(!base) base = autoExportFileName() || "Absen Admin";
+  if(base.length > 180) base = base.slice(0, 180).trim();
+  return base+"."+ext;
+}
+function currentExportFileName(ext){
+  const input = document.getElementById("exportFileName");
+  const typed = input ? input.value : "";
+  if(typed && typed.trim()) return sanitizeExportFileName(typed, ext);
+  return sanitizeExportFileName(autoExportFileName(), ext);
+}
 async function exportXlsx(){
   const statusEl = document.getElementById("exportStatus");
   if(!rekapCache){ toast("⚠️ Tampilkan rekap dulu sebelum export."); return; }
   const res = rekapCache;
-  if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data pada periode ini — file tidak dibuat."); return; }
+  if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data di periode ini."); return; }
   statusEl.textContent = "Menyiapkan file Excel…";
   const okLib = await ensureExcelJS();
   if(!okLib){
-    statusEl.textContent = "⚠️ Library Excel tidak bisa dimuat (offline & belum pernah tersimpan). File CSV dibuat sebagai gantinya.";
+    statusEl.textContent = "⚠️ Excel gagal dimuat — dibuat CSV saja.";
     toast("⚠️ ExcelJS gagal dimuat — fallback ke CSV.");
     exportCsv();
     return;
@@ -1946,13 +1960,13 @@ async function exportXlsx(){
     buildDetailSheet(wb, res);
     buildMatriksSheet(wb, res);
     const buf = await wb.xlsx.writeBuffer();
-    const fname = "Rekap_Absensi_"+res.period.start+"_sd_"+res.period.end+".xlsx";
+    const fname = currentExportFileName("xlsx");
     downloadBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fname);
-    statusEl.textContent = "✅ File Excel berhasil diunduh: "+fname;
+    statusEl.textContent = "✅ Excel diunduh: "+fname;
     toast("✅ Excel berhasil diunduh.");
   }catch(e){
     console.error(e);
-    statusEl.textContent = "⚠️ Gagal membuat file Excel ("+e.message+"). File CSV dibuat sebagai gantinya.";
+    statusEl.textContent = "⚠️ Excel gagal — dibuat CSV saja.";
     toast("⚠️ Gagal membuat Excel — fallback ke CSV.");
     exportCsv();
   }
@@ -1966,7 +1980,7 @@ function csvEscape(v){
 function exportCsv(){
   if(!rekapCache){ toast("⚠️ Tampilkan rekap dulu sebelum export."); return; }
   const res = rekapCache;
-  if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data pada periode ini — file tidak dibuat."); return; }
+  if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data di periode ini."); return; }
   const lines = [];
   lines.push([settings.company||"", "REKAP ABSENSI KARYAWAN", res.period.label, "Dicetak: "+fmtDateID(todayISO())].map(csvEscape).join(","));
   lines.push(["Nama","Hadir","Terlambat","Izin","Sakit","Cuti","Alpa","Total Jam","Lembur"].map(csvEscape).join(","));
@@ -1974,9 +1988,9 @@ function exportCsv(){
     lines.push([r.emp.name, r.hadir, r.terlambat, r.izin, r.sakit, r.cuti, r.alpa, fmtDuration(r.totalMin), fmtDuration(r.overtimeMin)].map(csvEscape).join(","));
   });
   const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const fname = "Rekap_Absensi_"+res.period.start+"_sd_"+res.period.end+".csv";
+  const fname = currentExportFileName("csv");
   downloadBlob(blob, fname);
-  document.getElementById("exportStatus").textContent = "✅ File CSV berhasil diunduh: "+fname;
+  document.getElementById("exportStatus").textContent = "✅ CSV diunduh: "+fname;
   toast("✅ CSV berhasil diunduh.");
 }
 function exportPdf(){
@@ -1994,14 +2008,7 @@ function shareWhatsApp(){
 /* ---------- PENGATURAN ---------- */
 function renderSettings(){
   document.getElementById("sCompany").value = settings.company || "";
-  // Shift
-  const wrap = document.getElementById("shiftSettings");
-  wrap.innerHTML = ["Pagi","Siang","Malam"].map(function(s){
-    const t = getShift(s);
-    return '<div class="sect-title">Shift '+s+'</div>'+
-      '<div class="row"><div><label>Mulai</label><input type="time" id="sh-'+s+'-start" value="'+esc(t.start)+'"></div>'+
-      '<div><label>Selesai</label><input type="time" id="sh-'+s+'-end" value="'+esc(t.end)+'"></div></div>';
-  }).join("");
+  document.getElementById("sStdStart").value = stdStart();
   document.getElementById("sTolerance").value = settings.lateTolerance;
   document.getElementById("sNormalHours").value = settings.normalHours;
   document.getElementById("sIgnoreSunday").checked = !!settings.ignoreSunday;
@@ -2009,19 +2016,16 @@ function renderSettings(){
   document.getElementById("sHolidays").value = (settings.holidays||[]).join("\n");
   document.getElementById("sDark").checked = (settings.theme === "dark");
   document.getElementById("pinStatus").textContent = settings.pinHash
-    ? "PIN aktif — edit/hapus data dan pengaturan dilindungi PIN."
-    : "PIN belum diatur. Semua aksi terbuka.";
+    ? "PIN aktif — edit & hapus dilindungi."
+    : "PIN belum diatur.";
   renderEmpList();
   renderDecorSettings();
 }
 async function saveRules(){
   const okPin = await requirePinIfSet("Ubah Pengaturan");
   if(!okPin) return;
-  ["Pagi","Siang","Malam"].forEach(function(s){
-    const a = document.getElementById("sh-"+s+"-start").value;
-    const b = document.getElementById("sh-"+s+"-end").value;
-    if(a && b) settings.shiftTimes[s] = { start: a, end: b };
-  });
+  const ss = document.getElementById("sStdStart").value;
+  if(ss) settings.standardStart = ss;
   const tol = parseInt(document.getElementById("sTolerance").value, 10);
   if(!isNaN(tol) && tol>=0 && tol<=120) settings.lateTolerance = tol;
   const nh = parseFloat(document.getElementById("sNormalHours").value);
@@ -2031,8 +2035,8 @@ async function saveRules(){
   settings.holidays = document.getElementById("sHolidays").value.split("\n")
     .map(function(x){ return x.trim(); }).filter(function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x); });
   saveSettings();
-  updateShiftInfo();
-  toast("✅ Aturan shift & jam kerja disimpan.");
+  updateTimeFields();
+  toast("✅ Jam kerja disimpan.");
 }
 
 /* ---------- BACKUP & RESTORE ---------- */
@@ -2069,7 +2073,6 @@ async function doRestore(file){
   records = data.records;
   if(data.settings && typeof data.settings === "object"){
     settings = Object.assign(defaultSettings(), data.settings);
-    settings.shiftTimes = Object.assign(defaultSettings().shiftTimes, data.settings.shiftTimes || {});
     settings.decor = Object.assign(defaultSettings().decor, data.settings.decor || {});
   }
   saveEmployees(); saveRecords(); saveSettings();
@@ -2212,7 +2215,7 @@ function applyDecor(){
   splashImg.src = ""; splashImg.classList.add("hidden");
   // Placeholder di area dekorasi pengaturan
   const ph = document.getElementById("decorPlaceholder");
-  if(ph) ph.innerHTML = img ? "" : PLACEHOLDER_SVG + '<p class="muted small center">Placeholder bawaan (siluet generik). Upload gambar Anda untuk menggantinya.</p>';
+  if(ph) ph.innerHTML = img ? "" : PLACEHOLDER_SVG + '<p class="muted small center">Siluet bawaan. Upload gambar untuk menggantinya.</p>';
   if(!img){
     document.querySelectorAll(".empty-illustration").forEach(function(el){ el.innerHTML = PLACEHOLDER_SVG; });
     return;
@@ -2282,20 +2285,38 @@ function renderDollViews(){
     const t = new Date();
     hdt.textContent = HARI_ID[t.getDay()]+", "+pad(t.getDate())+" "+BULAN_ID[t.getMonth()]+" "+t.getFullYear();
   }
+  updatePageBg();
 }
-function showSuccessModal(empName, dateISO, inTime, outTime, shift, statusLabel){
-  const jam = (inTime || outTime) ? esc(inTime||"—")+" – "+esc(outTime||"—") : "Tanpa jam";
+function updatePageBg(){
+  // Latar Barbie lembut di semua halaman — mengikuti tema aktif, terpisah dari dekorasi pojok
+  const pb = document.getElementById("pageBg");
+  if(!pb) return;
+  const img = currentDecorImage();
+  if(img){
+    pb.style.backgroundImage = "url('"+img.dataUrl+"')";
+    pb.style.backgroundSize = "cover";
+    pb.style.backgroundPosition = "center top";
+    pb.style.opacity = "0.12";
+  } else {
+    pb.style.backgroundImage = "url('"+placeholderDataUri()+"')";
+    pb.style.backgroundSize = "min(72vw,420px) auto";
+    pb.style.backgroundPosition = "center 14%";
+    pb.style.opacity = "0.10";
+  }
+}
+function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
+  const jam = (inTime || outTime) ? fmtTime(inTime)+" – "+fmtTime(outTime) : "Tanpa jam";
   const m = showModal(
     '<div class="success-modal">'+
     '<div class="success-doll-wrap"><img class="success-doll" src="'+dollImgUrl()+'" alt="Tema">'+
     '<div class="success-check">✓</div></div>'+
     '<div class="cute-divider">♡ 🎀 ♡</div>'+
     '<h2 class="font-script success-title">Absensi Berhasil!</h2>'+
-    '<p class="muted">Terima kasih sudah melakukan absensi hari ini</p>'+
+    '<p class="muted">Terima kasih sudah absen hari ini</p>'+
     '<div class="success-info">'+
     '<div>📅 <b>'+esc(fmtDateID(dateISO))+'</b> • '+esc(dayNameID(dateISO))+'</div>'+
     '<div>🕐 <b>'+jam+'</b></div>'+
-    '<div>👤 <b>'+esc(empName)+'</b> • Shift '+esc(shift)+' • '+esc(statusLabel)+'</div>'+
+    '<div>👤 <b>'+esc(empName)+'</b> • '+esc(statusLabel)+'</div>'+
     '</div>'+
     '<button class="btn" id="successClose">Kembali ke Beranda</button>'+
     '</div>');
@@ -2505,16 +2526,10 @@ function bindEvents(){
   document.getElementById("fEmpSearch").addEventListener("input", function(e){
     fillEmployeeSelect(e.target.value);
   });
-  document.querySelectorAll("#fShiftRow .chip").forEach(function(c){
-    c.onclick = function(){
-      document.querySelectorAll("#fShiftRow .chip").forEach(function(x){ x.classList.remove("on"); });
-      c.classList.add("on"); formShift = c.dataset.shift; updateShiftInfo();
-    };
-  });
   document.querySelectorAll("#fStatusRow .chip").forEach(function(c){
     c.onclick = function(){
       document.querySelectorAll("#fStatusRow .chip").forEach(function(x){ x.classList.remove("on"); });
-      c.classList.add("on"); formStatus = c.dataset.status; updateShiftInfo();
+      c.classList.add("on"); formStatus = c.dataset.status; updateTimeFields();
     };
   });
   document.querySelectorAll(".btn-now").forEach(function(b){
@@ -2522,7 +2537,7 @@ function bindEvents(){
   });
   document.getElementById("fIn").addEventListener("input", updateDurPreview);
   document.getElementById("fOut").addEventListener("input", updateDurPreview);
-  document.getElementById("fDate").addEventListener("change", updateShiftInfo);
+  document.getElementById("fDate").addEventListener("change", updateTimeFields);
   document.getElementById("btnSave").onclick = saveAttendance;
   document.getElementById("btnHeroAbsen").onclick = function(){
     document.getElementById("absenFormCard").scrollIntoView({behavior:"smooth", block:"start"});
@@ -2532,15 +2547,13 @@ function bindEvents(){
     const m = showModal(
       "<h2>＋ Tambah Karyawan</h2>"+
       "<label>Nama karyawan</label><input type='text' id='qName' placeholder='Nama lengkap'>"+
-      "<div class='row'><div><label>NIK / ID</label><input type='text' id='qNik' placeholder='Opsional'></div>"+
-      "<div><label>Bagian</label><input type='text' id='qDept' placeholder='Opsional'></div></div>"+
+      "<label>Bagian</label><input type='text' id='qDept' placeholder='Opsional'>"+
       "<div class='modal-actions'><button class='btn btn-ghost' id='qCancel'>Batal</button>"+
       "<button class='btn' id='qSave'>＋ Tambah</button></div>");
     m.querySelector("#qCancel").onclick = closeModal;
     m.querySelector("#qSave").onclick = async function(){
       const e = await addEmployee(
         m.querySelector("#qName").value,
-        m.querySelector("#qNik").value,
         m.querySelector("#qDept").value);
       if(e){
         closeModal();
@@ -2567,6 +2580,7 @@ function bindEvents(){
       document.getElementById("tab-mingguan").classList.toggle("hidden", rekapTab!=="mingguan");
       document.getElementById("tab-bulanan").classList.toggle("hidden", rekapTab!=="bulanan");
       document.getElementById("tab-custom").classList.toggle("hidden", rekapTab!=="custom");
+      onRekapPeriodChanged();
     };
   });
   document.getElementById("weekPrev").onclick = function(){
@@ -2598,14 +2612,21 @@ function bindEvents(){
     const n = new Date();
     document.getElementById("monthSel").value = String(n.getMonth());
     document.getElementById("yearSel").value = String(n.getFullYear());
+    onRekapPeriodChanged();
   };
   document.getElementById("btnMonthLast").onclick = function(){
     const n = new Date();
     n.setMonth(n.getMonth()-1);
     document.getElementById("monthSel").value = String(n.getMonth());
     document.getElementById("yearSel").value = String(n.getFullYear());
+    onRekapPeriodChanged();
   };
   document.getElementById("btnPreview").onclick = renderRekapPreview;
+  document.getElementById("exportFileName").addEventListener("input", function(){ exportFileNameManual = true; });
+  document.getElementById("monthSel").addEventListener("change", onRekapPeriodChanged);
+  document.getElementById("yearSel").addEventListener("change", onRekapPeriodChanged);
+  document.getElementById("customFrom").addEventListener("change", onRekapPeriodChanged);
+  document.getElementById("customTo").addEventListener("change", onRekapPeriodChanged);
   document.getElementById("btnExportXlsx").onclick = exportXlsx;
   document.getElementById("btnExportCsv").onclick = exportCsv;
   document.getElementById("btnExportPdf").onclick = exportPdf;
@@ -2623,11 +2644,9 @@ function bindEvents(){
   document.getElementById("btnAddEmp").onclick = async function(){
     const e = await addEmployee(
       document.getElementById("eName").value,
-      document.getElementById("eNik").value,
       document.getElementById("eDept").value);
     if(e){
       document.getElementById("eName").value = "";
-      document.getElementById("eNik").value = "";
       document.getElementById("eDept").value = "";
       toast("✅ Karyawan \""+e.name+"\" ditambahkan.");
     }
@@ -2718,7 +2737,7 @@ async function init(){
   document.getElementById("fDate").value = todayISO();
   applyTheme();
   fillEmployeeSelect("");
-  updateShiftInfo();
+  updateTimeFields();
   renderDashboard();
   renderTodayList();
   renderDeptFilter();
