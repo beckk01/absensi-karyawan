@@ -161,7 +161,7 @@ tr.total-row td{font-weight:800; background:var(--pink-soft); border-top:2px sol
 .modal h2{margin-bottom:4px}
 .modal .modal-actions{display:flex; gap:10px; margin-top:18px}
 .modal .modal-actions .btn{margin-top:0}
-#toastWrap{position:fixed; left:14px; right:14px; bottom:92px; z-index:200; display:flex; flex-direction:column; gap:8px; align-items:center}
+#toastWrap{position:fixed; left:14px; right:14px; top:78px; z-index:200; display:flex; flex-direction:column; gap:8px; align-items:center}
 .toast{background:#2B2026; color:#fff; padding:13px 18px; border-radius:12px; font-size:15px; font-weight:600;
   box-shadow:0 6px 20px rgba(0,0,0,.3); display:flex; gap:12px; align-items:center; max-width:520px;
   animation:fadeIn .2s ease}
@@ -190,7 +190,7 @@ input[type="range"]{width:100%; accent-color:var(--pink)}
 #decorBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:contain; background-repeat:no-repeat;
   background-position:center; opacity:.15}
 #pageBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:cover; background-position:center top;
-  background-repeat:no-repeat; opacity:.12}
+  background-repeat:no-repeat; opacity:.20}
 #decorCorner{position:fixed; right:8px; bottom:88px; z-index:45; pointer-events:none; max-width:120px; max-height:120px;
   object-fit:contain; opacity:.85; filter:drop-shadow(0 4px 10px rgba(0,0,0,.15))}
 #headerDecor{height:44px; width:44px; object-fit:contain; flex-shrink:0; pointer-events:none}
@@ -606,7 +606,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.2 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -635,6 +635,9 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 const LS_EMP = "absensi_employees_v1";
 const LS_REC = "absensi_records_v1";
 const LS_SET = "absensi_settings_v1";
+const LS_EMP_BAK = "absensi_employees_v1_bak";
+const LS_REC_BAK = "absensi_records_v1_bak";
+const LS_HAS_DATA = "absensi_has_data_v1";
 const EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 const PINK_HEADER = "E58AA8";
 const STATUS_COLORS = {
@@ -778,10 +781,36 @@ function loadAll(){
   }catch(e){ settings = defaultSettings(); }
   if(!Array.isArray(employees)) employees = [];
   if(!Array.isArray(records)) records = [];
+  // Pengaman: data utama kosong tapi pernah ada data + ada cadangan → pulihkan dari cadangan
+  if(employees.length===0 && records.length===0){
+    try{
+      if(localStorage.getItem(LS_HAS_DATA)){
+        const be = JSON.parse(localStorage.getItem(LS_EMP_BAK) || "[]");
+        const br = JSON.parse(localStorage.getItem(LS_REC_BAK) || "[]");
+        if(Array.isArray(be) && Array.isArray(br) && (be.length>0 || br.length>0)){
+          employees = be; records = br;
+          localStorage.setItem(LS_EMP, JSON.stringify(employees));
+          localStorage.setItem(LS_REC, JSON.stringify(records));
+        }
+      }
+    }catch(e){}
+  }
 }
-function saveEmployees(){ localStorage.setItem(LS_EMP, JSON.stringify(employees)); }
-function saveRecords(){ localStorage.setItem(LS_REC, JSON.stringify(records)); }
+function saveEmployees(){ localStorage.setItem(LS_EMP, JSON.stringify(employees)); writeBackup(); }
+function saveRecords(){ localStorage.setItem(LS_REC, JSON.stringify(records)); writeBackup(); }
 function saveSettings(){ localStorage.setItem(LS_SET, JSON.stringify(settings)); }
+/* Pengaman data: salinan cadangan (hanya saat ada isi) + flag pernah ada data.
+   Cadangan dipakai loadAll untuk memulihkan bila data utama hilang tanpa sengaja.
+   Penghapusan yang disengaja (Hapus Semua / Hapus Data Contoh sampai kosong) membersihkan cadangan lewat clearBackup(). */
+function writeBackup(){
+  try{
+    if(employees.length>0){ localStorage.setItem(LS_EMP_BAK, JSON.stringify(employees)); localStorage.setItem(LS_HAS_DATA, "1"); }
+    if(records.length>0){ localStorage.setItem(LS_REC_BAK, JSON.stringify(records)); localStorage.setItem(LS_HAS_DATA, "1"); }
+  }catch(e){}
+}
+function clearBackup(){
+  try{ localStorage.removeItem(LS_EMP_BAK); localStorage.removeItem(LS_REC_BAK); localStorage.removeItem(LS_HAS_DATA); }catch(e){}
+}
 
 /* ---------- DATA CONTOH ---------- */
 function seedSampleIfEmpty(){
@@ -2091,6 +2120,7 @@ async function resetAll(){
   employees = []; records = [];
   settings = defaultSettings();
   saveEmployees(); saveRecords(); saveSettings();
+  clearBackup();
   await idbClearImages();
   decorImages = []; decorSelectedId = null;
   applyTheme();
@@ -2106,6 +2136,7 @@ function clearSample(){
   employees = employees.filter(function(e){ return !e.sample; });
   records = records.filter(function(r){ return !r.sample; });
   saveEmployees(); saveRecords();
+  if(employees.length===0 && records.length===0) clearBackup();
   fillEmployeeSelect("");
   renderDashboard(); renderTodayList(); renderSettings(); renderDeptFilter();
   toast("✅ Data contoh dihapus ("+nE+" karyawan, "+nR+" absen).");
@@ -2198,6 +2229,7 @@ function applyPresetTheme(id){
   saveSettings();
   renderDecorSettings();
   applyDecor();
+  updatePageBg();
 }
 function applyDecor(){
   const img = currentDecorImage();
@@ -2296,12 +2328,12 @@ function updatePageBg(){
     pb.style.backgroundImage = "url('"+img.dataUrl+"')";
     pb.style.backgroundSize = "cover";
     pb.style.backgroundPosition = "center top";
-    pb.style.opacity = "0.12";
+    pb.style.opacity = "0.20";
   } else {
     pb.style.backgroundImage = "url('"+placeholderDataUri()+"')";
     pb.style.backgroundSize = "min(72vw,420px) auto";
     pb.style.backgroundPosition = "center 14%";
-    pb.style.opacity = "0.10";
+    pb.style.opacity = "0.15";
   }
 }
 function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
@@ -2745,6 +2777,15 @@ async function init(){
   setupPWA();
   // Dekorasi dari IndexedDB
   try{ decorImages = await idbAllImages(); }catch(e){ decorImages = []; }
+  // Tema default: Manis — hanya bila user BELUM PERNAH memilih tema (activeId null)
+  // dan tidak ada gambar dekorasi lain. Pilihan eksplisit "Tanpa Dekorasi" (activeId "none") dihormati.
+  if(settings.decor.activeId == null && !currentDecorImage()){
+    settings.decor.activeId = "preset-tema-1";
+    settings.decor.position = "corner";
+    settings.decor.size = 100;
+    settings.decor.opacity = 95;
+    saveSettings();
+  }
   renderDecorSettings();
   applyDecor();
   // Splash: gambar loading resmi (cover) — atau gambar dekorasi bila posisinya "splash"
