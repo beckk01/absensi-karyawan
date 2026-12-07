@@ -607,7 +607,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.2 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.3 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -1030,6 +1030,10 @@ function fillEmployeeSelect(filterText){
     const o = document.createElement("option");
     o.value = ""; o.textContent = "— Tidak ada karyawan —";
     sel.appendChild(o);
+  } else {
+    const ph = document.createElement("option");
+    ph.value = ""; ph.textContent = "— Pilih karyawan —";
+    sel.appendChild(ph);
   }
   list.forEach(function(e){
     const o = document.createElement("option");
@@ -1088,6 +1092,15 @@ function validateFormData(d, excludeId){
   }
   return { ok:true };
 }
+function resetAttendanceForm(){
+  document.getElementById("fEmpSearch").value = "";
+  document.getElementById("fEmp").value = "";
+  document.getElementById("fIn").value = "";
+  document.getElementById("fOut").value = "";
+  document.getElementById("fNotes").value = "";
+  fillEmployeeSelect("");
+  updateDurPreview();
+}
 async function saveAttendance(){
   const d = collectForm();
   const fInEl = document.getElementById("fIn"), fOutEl = document.getElementById("fOut");
@@ -1109,10 +1122,7 @@ async function saveAttendance(){
     });
     saveRecords();
     showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(dup));
-    document.getElementById("fIn").value = "";
-    document.getElementById("fOut").value = "";
-    document.getElementById("fNotes").value = "";
-    updateDurPreview();
+    resetAttendanceForm();
     afterDataChange();
     return;
   }
@@ -1124,10 +1134,7 @@ async function saveAttendance(){
   records.push(rec);
   saveRecords();
   showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(rec));
-  document.getElementById("fIn").value = "";
-  document.getElementById("fOut").value = "";
-  document.getElementById("fNotes").value = "";
-  updateDurPreview();
+  resetAttendanceForm();
   afterDataChange();
 }
 function afterDataChange(){
