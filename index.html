@@ -86,6 +86,7 @@ textarea{resize:vertical; min-height:64px}
   background:var(--pink); color:#fff; box-shadow:0 3px 10px rgba(199,91,122,.30); margin-top:16px}
 .btn:active{transform:scale(.98)}
 .btn-secondary{background:var(--pink-soft); color:var(--pink-dark); box-shadow:none}
+[data-theme="dark"] .btn-secondary{background:#FADBE7; color:#7A2340; font-weight:700}
 .btn-ghost{background:transparent; color:var(--accent); box-shadow:none; border:1.5px solid var(--pink)}
 .btn-danger{background:#C0392B; box-shadow:0 3px 10px rgba(192,57,43,.3)}
 .btn-small{width:auto; display:inline-block; padding:9px 16px; font-size:14px; margin-top:0}
@@ -606,7 +607,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.1 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -1089,6 +1090,9 @@ function validateFormData(d, excludeId){
 }
 async function saveAttendance(){
   const d = collectForm();
+  const fInEl = document.getElementById("fIn"), fOutEl = document.getElementById("fOut");
+  if(fInEl && fInEl.validity && fInEl.validity.badInput){ toast("⚠️ Jam masuk tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
+  if(fOutEl && fOutEl.validity && fOutEl.validity.badInput){ toast("⚠️ Jam pulang tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
   const v = validateFormData(d, null);
   if(!v.ok){ toast("⚠️ "+v.msg); return; }
   const emp = employeeById(d.empId);
@@ -1119,6 +1123,7 @@ async function saveAttendance(){
   document.getElementById("fIn").value = "";
   document.getElementById("fOut").value = "";
   document.getElementById("fNotes").value = "";
+  updateDurPreview();
   afterDataChange();
 }
 function afterDataChange(){
@@ -1342,6 +1347,9 @@ function openEditModal(id){
       in: m.querySelector("#eIn").value, out: m.querySelector("#eOut").value,
       notes: m.querySelector("#eNotes").value.trim()
     };
+    const eInEl = m.querySelector("#eIn"), eOutEl = m.querySelector("#eOut");
+    if(eInEl && eInEl.validity && eInEl.validity.badInput){ toast("⚠️ Jam masuk tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
+    if(eOutEl && eOutEl.validity && eOutEl.validity.badInput){ toast("⚠️ Jam pulang tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
     const v = validateFormData(d, r.id);
     if(!v.ok){ toast("⚠️ "+v.msg); return; }
     const dup = findDuplicate(d.empId, d.date, r.id);
