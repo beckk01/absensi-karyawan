@@ -85,6 +85,10 @@ textarea{resize:vertical; min-height:64px}
 /* v3.3.5: Jam masuk & pulang ditumpuk vertikal lebar penuh — input jam + tombol "Sekarang" tak pernah tumpuk */
 .time-stack{display:flex; flex-direction:column}
 .time-stack>*{min-width:0}
+/* v3.3.6: pemilih jam = dropdown Jam (00-23, berlabel pagi/sore) + Menit (00-59) — ganti input time analog */
+.time-pick{display:flex; gap:6px; align-items:center}
+.time-pick select{flex:1; min-width:0; font-size:16px; padding:12px 6px}
+.time-sep{font-weight:700; font-size:18px; color:var(--muted)}
 label.upload-btn{display:block; text-align:center; cursor:pointer}
 .btn{display:block; width:100%; padding:14px; border:none; border-radius:14px; font-size:16px; font-weight:700;
   background:var(--pink); color:#fff; box-shadow:0 3px 10px rgba(199,91,122,.30); margin-top:16px}
@@ -108,7 +112,7 @@ label.upload-btn{display:block; text-align:center; cursor:pointer}
 select.employee-select{padding:13px 14px; font-size:16px}
 
 /* ============ DASHBOARD ============ */
-.dash-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.dash-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
 .dash-card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:14px;
   box-shadow:var(--shadow); text-align:center}
 .dash-card .num{font-size:28px; font-weight:800; line-height:1.1}
@@ -276,7 +280,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 }
 #printArea{display:none}
 @media (max-width:380px){
-  .dash-grid{grid-template-columns:1fr 1fr}
+  .dash-grid{grid-template-columns:repeat(3,1fr)}
   .header-title h1{font-size:17px}
   th,td{padding:7px 7px; font-size:13px}
 }
@@ -312,7 +316,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div class="dash-card pink"><span class="sparkle">✦</span><div class="num" id="dashHadir">0</div><div class="lbl">Hadir hari ini</div></div>
       <div class="dash-card"><span class="sparkle">✦</span><div class="num red" id="dashBelum">0</div><div class="lbl">Belum absen</div></div>
       <div class="dash-card"><span class="sparkle">✦</span><div class="num orange" id="dashTelat">0</div><div class="lbl">Terlambat</div></div>
-      <div class="dash-card"><span class="sparkle">✦</span><div class="num green" id="dashJam">0:00</div><div class="lbl">Total jam kerja hari ini</div></div>
     </div>
 
     <div class="card hero-card" style="margin-top:14px">
@@ -348,16 +351,20 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div id="timeFields">
         <div class="time-stack">
           <div>
-            <label for="fIn">Jam masuk</label>
-            <div class="input-group">
-              <input type="time" id="fIn">
+            <label for="fInH">Jam masuk</label>
+            <div class="time-pick">
+              <select id="fInH" aria-label="Jam masuk (jam)"></select>
+              <span class="time-sep">:</span>
+              <select id="fInM" aria-label="Jam masuk (menit)"></select>
               <button type="button" class="btn-now" data-target="fIn">Sekarang</button>
             </div>
           </div>
           <div>
-            <label for="fOut">Jam pulang</label>
-            <div class="input-group">
-              <input type="time" id="fOut">
+            <label for="fOutH">Jam pulang</label>
+            <div class="time-pick">
+              <select id="fOutH" aria-label="Jam pulang (jam)"></select>
+              <span class="time-sep">:</span>
+              <select id="fOutM" aria-label="Jam pulang (menit)"></select>
               <button type="button" class="btn-now" data-target="fOut">Sekarang</button>
             </div>
           </div>
@@ -624,7 +631,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.5 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.6 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -736,6 +743,33 @@ function minutesOf(t){
   const m = (+p[0])*60 + (+p[1]);
   return isNaN(m) ? null : m;
 }
+/* v3.3.6: pemilih jam dropdown — label eksplisit pagi/sore supaya "5 sore" tidak tertukar "05 pagi" */
+function hourLabel(h){
+  if(h===0) return "00 — 12 malam";
+  if(h===12) return "12 — 12 siang";
+  if(h<12) return pad(h)+" — "+h+" pagi";
+  return pad(h)+" — "+(h-12)+" sore";
+}
+function fillTimeSelects(hSel, mSel){
+  if(!hSel || !mSel) return;
+  let h = "<option value=''>— Jam —</option>";
+  for(let i=0;i<24;i++) h += "<option value='"+i+"'>"+hourLabel(i)+"</option>";
+  hSel.innerHTML = h;
+  let m = "<option value=''>— Menit —</option>";
+  for(let i=0;i<60;i++) m += "<option value='"+i+"'>"+pad(i)+"</option>";
+  mSel.innerHTML = m;
+}
+function timeFromSelects(hSel, mSel){
+  if(!hSel || !mSel || hSel.value==="" || mSel.value==="") return "";
+  return pad(+hSel.value)+":"+pad(+mSel.value);
+}
+function setTimeSelects(hSel, mSel, hhmm){
+  if(!hSel || !mSel) return;
+  const m = minutesOf(hhmm);
+  if(m==null){ hSel.value = ""; mSel.value = ""; return; }
+  hSel.value = String(Math.floor(m/60));
+  mSel.value = String(m%60);
+}
 function fmtTime(hhmm){
   // Satu format jam untuk semua tampilan (HH:MM) supaya konsisten di mana pun
   const m = minutesOf(hhmm);
@@ -804,7 +838,7 @@ function defaultSettings(){
     holidays: ["2026-12-25","2027-01-01"],
     pinHash: "",
     theme: "light",
-    depts: ["Produksi","Gudang"],
+    depts: ["Produksi"],
     decor: { position: "header", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null }
   };
 }
@@ -820,7 +854,7 @@ function loadAll(){
     if(settings.decor.position === "corner"){ settings.decor.position = "header"; saveSettings(); }
     // Migrasi v3.3.5: daftar bagian — gabung bawaan + bagian yang sudah dipakai di data lama
     // (mis. nama bagian yang dulu diketik bebas), supaya tidak hilang dari dropdown.
-    if(!Array.isArray(settings.depts)) settings.depts = ["Produksi","Gudang"];
+    if(!Array.isArray(settings.depts)) settings.depts = ["Produksi"];
     const knownDepts = settings.depts.slice();
     employees.forEach(function(e){ if(e.dept && knownDepts.indexOf(e.dept)<0) knownDepts.push(e.dept); });
     records.forEach(function(r){ if(r.dept && knownDepts.indexOf(r.dept)<0) knownDepts.push(r.dept); });
@@ -842,6 +876,30 @@ function loadAll(){
       }
     }catch(e){}
   }
+  // Migrasi v3.3.6: rapikan data contoh (1 karyawan + 1 bagian) — hanya untuk set contoh lama
+  migrateSampleTrim();
+}
+function migrateSampleTrim(){
+  // SATU KALI saja (flag di settings). Hanya jalan bila data tersimpan PERSIS set contoh
+  // lama: semua karyawan bernama "Contoh — ..." DAN bagian persis Produksi + Gudang.
+  // Data asli (ada karyawan bukan contoh) TIDAK PERNAH disentuh.
+  try{
+    if(settings.sampleTrimmed336) return;
+    settings.sampleTrimmed336 = true;
+    if(employees.length===0){ saveSettings(); return; }
+    const allSample = employees.every(function(e){ return (e.name||"").indexOf("Contoh —")===0; });
+    const deptSet = (settings.depts||[]).slice().sort();
+    const isOldSet = allSample && deptSet.length===2 && deptSet[0]==="Gudang" && deptSet[1]==="Produksi";
+    if(!isOldSet){ saveSettings(); return; }
+    const keep = employees.filter(function(e){ return e.name==="Contoh — Budi Santoso"; });
+    if(keep.length===0){ saveSettings(); return; } // Budi tidak ada → jangan ubah apa pun
+    const keepIds = {};
+    keep.forEach(function(e){ keepIds[e.id]=true; });
+    employees = keep;
+    records = records.filter(function(r){ return keepIds[r.empId]; });
+    settings.depts = ["Produksi"];
+    saveEmployees(); saveRecords(); saveSettings();
+  }catch(e){}
 }
 function saveEmployees(){ localStorage.setItem(LS_EMP, JSON.stringify(employees)); writeBackup(); }
 function saveRecords(){ localStorage.setItem(LS_REC, JSON.stringify(records)); writeBackup(); }
@@ -864,12 +922,9 @@ function seedSampleIfEmpty(){
   if(employees.length>0 || records.length>0) return;
   const t = todayISO();
   const e1 = { id: uid(), name: "Contoh — Budi Santoso", dept: "Produksi", active: true, sample: true };
-  const e2 = { id: uid(), name: "Contoh — Siti Rahmawati", dept: "Produksi", active: true, sample: true };
-  const e3 = { id: uid(), name: "Contoh — Agus Prasetyo", dept: "Gudang", active: true, sample: true };
-  employees = [e1, e2, e3];
+  employees = [e1];
   records = [
-    { id: uid(), empId: e1.id, name: e1.name, dept: e1.dept, date: t, in: "07:05", out: "15:10", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true },
-    { id: uid(), empId: e2.id, name: e2.name, dept: e2.dept, date: t, in: "07:20", out: "15:00", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true }
+    { id: uid(), empId: e1.id, name: e1.name, dept: e1.dept, date: t, in: "07:05", out: "15:10", status: "Hadir", notes: "", createdAt: Date.now(), updatedAt: Date.now(), sample: true }
   ];
   saveEmployees(); saveRecords();
 }
@@ -1098,8 +1153,8 @@ function updateTimeFields(){
 function updateDurPreview(){
   const el = document.getElementById("durPreview");
   if(formStatus !== "Hadir"){ el.textContent = ""; return; }
-  const inn = document.getElementById("fIn").value;
-  const out = document.getElementById("fOut").value;
+  const inn = timeFromSelects(document.getElementById("fInH"), document.getElementById("fInM"));
+  const out = timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM"));
   if(!inn && !out){ el.textContent = ""; return; }
   if(!inn || !out){ el.textContent = "Isi jam masuk & pulang dulu."; return; }
   const rec = { in: inn, out: out, status: "Hadir" };
@@ -1122,8 +1177,8 @@ function collectForm(){
     empId: document.getElementById("fEmp").value,
     date: document.getElementById("fDate").value,
     status: formStatus,
-    in: document.getElementById("fIn").value,
-    out: document.getElementById("fOut").value,
+    in: timeFromSelects(document.getElementById("fInH"), document.getElementById("fInM")),
+    out: timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM")),
     notes: document.getElementById("fNotes").value.trim()
   };
 }
@@ -1147,17 +1202,14 @@ function validateFormData(d, excludeId){
 function resetAttendanceForm(){
   document.getElementById("fEmpSearch").value = "";
   document.getElementById("fEmp").value = "";
-  document.getElementById("fIn").value = "";
-  document.getElementById("fOut").value = "";
+  setTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"), "");
+  setTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"), "");
   document.getElementById("fNotes").value = "";
   fillEmployeeSelect("");
   updateDurPreview();
 }
 async function saveAttendance(){
   const d = collectForm();
-  const fInEl = document.getElementById("fIn"), fOutEl = document.getElementById("fOut");
-  if(fInEl && fInEl.validity && fInEl.validity.badInput){ toast("⚠️ Jam masuk tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
-  if(fOutEl && fOutEl.validity && fOutEl.validity.badInput){ toast("⚠️ Jam pulang tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
   const v = validateFormData(d, null);
   if(!v.ok){ toast("⚠️ "+v.msg); return; }
   const emp = employeeById(d.empId);
@@ -1204,12 +1256,9 @@ function renderDashboard(){
   const telat = todays.filter(function(r){ return isLate(r); }).length;
   const empIds = new Set(todays.map(function(r){ return r.empId; }));
   const belum = activeEmployees().filter(function(e){ return !empIds.has(e.id); }).length;
-  let totalMin = 0;
-  todays.forEach(function(r){ const d = calcDuration(r); if(d!=null) totalMin += d; });
   document.getElementById("dashHadir").textContent = hadir;
   document.getElementById("dashBelum").textContent = belum;
   document.getElementById("dashTelat").textContent = telat;
-  document.getElementById("dashJam").textContent = fmtDuration(totalMin);
 }
 function renderTodayList(){
   const t = todayISO();
@@ -1468,9 +1517,9 @@ function openEditModal(id){
       ["Hadir","Izin","Sakit","Cuti","Alpa"].map(function(s){
         return "<button type='button' class='chip"+(r.status===s?" on":"")+"' data-status='"+s+"'>"+s+"</button>";
       }).join("")+"</div>"+
-    "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><input type='time' id='eIn' value='"+esc(r.in||"")+"'></div>"+
-    "<div><label>Jam pulang</label><input type='time' id='eOut' value='"+esc(r.out||"")+"'></div></div>"+
-    "<p class='small muted'>🕐 Format 24 jam — jam 6 sore = 18:00.</p></div>"+
+    "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><div class='time-pick'><select id='eInH'></select><span class='time-sep'>:</span><select id='eInM'></select></div></div>"+
+    "<div><label>Jam pulang</label><div class='time-pick'><select id='eOutH'></select><span class='time-sep'>:</span><select id='eOutM'></select></div></div></div>"+
+    "<p class='small muted'>🕐 Pilih jam 17 — 5 sore untuk pulang sore.</p></div>"+
     "<label>Catatan</label><textarea id='eNotes'>"+esc(r.notes||"")+"</textarea>"+
     "<div class='modal-actions'>"+
     "<button class='btn btn-ghost' id='eCancel'>Batal</button>"+
@@ -1480,6 +1529,10 @@ function openEditModal(id){
     m.querySelector("#eTimeFields").style.display = (status==="Hadir") ? "" : "none";
   };
   syncTime();
+  fillTimeSelects(m.querySelector("#eInH"), m.querySelector("#eInM"));
+  fillTimeSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM"));
+  setTimeSelects(m.querySelector("#eInH"), m.querySelector("#eInM"), r.in||"");
+  setTimeSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM"), r.out||"");
   m.querySelectorAll("#eStatusRow .chip").forEach(function(c){
     c.onclick = function(){
       m.querySelectorAll("#eStatusRow .chip").forEach(function(x){ x.classList.remove("on"); });
@@ -1492,12 +1545,10 @@ function openEditModal(id){
     if(!okPin) return;
     const d = {
       empId: r.empId, date: m.querySelector("#eDate").value, status: status,
-      in: m.querySelector("#eIn").value, out: m.querySelector("#eOut").value,
+      in: timeFromSelects(m.querySelector("#eInH"), m.querySelector("#eInM")),
+      out: timeFromSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM")),
       notes: m.querySelector("#eNotes").value.trim()
     };
-    const eInEl = m.querySelector("#eIn"), eOutEl = m.querySelector("#eOut");
-    if(eInEl && eInEl.validity && eInEl.validity.badInput){ toast("⚠️ Jam masuk tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
-    if(eOutEl && eOutEl.validity && eOutEl.validity.badInput){ toast("⚠️ Jam pulang tidak valid — lengkapi jamnya (termasuk AM/PM)."); return; }
     const v = validateFormData(d, r.id);
     if(!v.ok){ toast("⚠️ "+v.msg); return; }
     const dup = findDuplicate(d.empId, d.date, r.id);
@@ -1555,7 +1606,7 @@ function getRekapPeriod(){
   if(rekapTab==="mingguan"){
     const s = document.getElementById("weekStart").value || rekapWeekStart;
     return { start: s, end: addDaysISO(s, 6),
-      label: "Mingguan: "+fmtDateID(s)+" s/d "+fmtDateID(addDaysISO(s,6)) };
+      label: "Mingguan "+fmtDateID(s)+" s/d "+fmtDateID(addDaysISO(s,6)) };
   }
   if(rekapTab==="bulanan"){
     const m = +document.getElementById("monthSel").value;
@@ -1564,12 +1615,12 @@ function getRekapPeriod(){
     const last = new Date(y, m+1, 0).getDate();
     const end = y+"-"+pad(m+1)+"-"+pad(last);
     return { start: start, end: end,
-      label: "Bulanan: "+BULAN_ID[m]+" "+y+" ("+fmtDateID(start)+" s/d "+fmtDateID(end)+")" };
+      label: "Bulanan "+BULAN_ID[m]+" "+y+" ("+fmtDateID(start)+" s/d "+fmtDateID(end)+")" };
   }
   const from = document.getElementById("customFrom").value;
   const to = document.getElementById("customTo").value;
   return { start: from, end: to,
-    label: "Custom: "+fmtDateID(from)+" s/d "+fmtDateID(to) };
+    label: "Custom "+fmtDateID(from)+" s/d "+fmtDateID(to) };
 }
 function dateListInRange(from, to){
   const out = [];
@@ -1804,25 +1855,27 @@ const THIN_BORDER = { top:{style:"thin",color:{argb:"FFE8D5DC"}}, left:{style:"t
 const THICK_TOP = { top:{style:"medium",color:{argb:"FFE58AA8"}}, left:{style:"thin",color:{argb:"FFE8D5DC"}},
   bottom:{style:"thin",color:{argb:"FFE8D5DC"}}, right:{style:"thin",color:{argb:"FFE8D5DC"}} };
 
+const TITLE_FILL = "A63A5C"; // marun gelap untuk blok judul Excel (v3.3.6: teks putih tebal, 1 baris per item)
 function styleTitleBlock(ws, colCount, periodLabel){
   const lastCol = ws.getColumn(colCount).letter;
   const company = settings.company || "Perusahaan";
   const rows = [
     { text: company, size: 16 },
     { text: "REKAP ABSENSI KARYAWAN", size: 14 },
-    { text: "Periode: "+periodLabel+"   •   Dicetak: "+fmtDateID(todayISO()), size: 11 }
+    { text: "Periode: "+periodLabel, size: 11 },
+    { text: "Dicetak: "+fmtDateID(todayISO()), size: 11 }
   ];
   rows.forEach(function(r, i){
     const row = ws.getRow(i+1);
-    row.height = i===0 ? 26 : (i===2 ? 30 : 22); // baris periode lebih tinggi: teks panjang turun baris (wrapText), tidak terpotong
+    row.height = i===0 ? 28 : (i===1 ? 24 : 20);
     ws.mergeCells("A"+(i+1)+":"+lastCol+(i+1));
     const c = row.getCell(1);
     c.value = r.text;
-    c.font = { name: "Calibri", size: r.size, bold: true, color: { argb: "FF3A2A32" } };
+    c.font = { name: "Calibri", size: r.size, bold: true, color: { argb: "FFFFFFFF" } };
     c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDEFF4" } };
+    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+TITLE_FILL } };
   });
-  ws.getRow(4).height = 8;
+  ws.getRow(5).height = 8;
 }
 function styleHeaderRow(ws, rowNum, headers){
   const row = ws.getRow(rowNum);
@@ -1880,9 +1933,17 @@ function styleSectionHeader(ws, rowNum, colCount, text){
   c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
   return row;
 }
+function totalColWidth(ws, colCount){
+  let w = 0;
+  for(let i=1;i<=colCount;i++){ const cw = ws.getColumn(i).width; if(cw) w += cw; }
+  return w || 40;
+}
 function styleBlockName(ws, rowNum, colCount, text, fill){
   const row = ws.getRow(rowNum);
-  row.height = 22;
+  // Tinggi cukup untuk teks yang membungkus (nama panjang + hari + tanggal) — jangan terpotong
+  const charsPerLine = Math.max(10, Math.floor(totalColWidth(ws, colCount) * 0.85));
+  const lines = Math.max(1, Math.ceil(String(text).length / charsPerLine));
+  row.height = lines > 1 ? 20 * lines : 22;
   ws.mergeCells("A"+rowNum+":"+ws.getColumn(colCount).letter+rowNum);
   const c = row.getCell(1);
   c.value = text;
@@ -1909,16 +1970,26 @@ function styleLabelValue(ws, rowNum, label, value, opts){
   vc.border = THIN_BORDER;
   if(opts.numFmt) vc.numFmt = opts.numFmt;
   if(opts.fill) vc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+opts.fill } };
+  // Tinggi cukup bila label/nilai membungkus — jangan terpotong
+  const wA = ws.getColumn(1).width || 32;
+  const wB = ws.getColumn(2).width || 78;
+  const lLines = Math.max(1, Math.ceil(String(label).length / Math.max(8, wA * 0.9)));
+  let vLines = 1;
+  if(typeof value === "string" && value) vLines = Math.max(1, Math.ceil(value.length / Math.max(8, wB * 0.9)));
+  row.height = Math.max(row.height, 20 * Math.max(lLines, vLines));
   return row;
 }
 function buildRingkasanSheet(wb, res){
   const ws = wb.addWorksheet("Ringkasan", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 4 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 5 }]
   });
+  // v3.3.6: kolom dilebarkan (total 110 unit ≈ 90% lebar layar HP di Google Sheets; dulu 46 unit ≈ 40%)
+  ws.getColumn(1).width = 32;
+  ws.getColumn(2).width = 78;
   styleTitleBlock(ws, 2, res.period.label);
-  styleSectionHeader(ws, 5, 2, "RINGKASAN PER KARYAWAN");
-  let r = 6;
+  styleSectionHeader(ws, 6, 2, "RINGKASAN PER KARYAWAN");
+  let r = 7;
   const sumRefs = { hadir: [], terlambat: [], izin: [], sakit: [], cuti: [], alpa: [], totalMin: [], overtimeMin: [] };
   res.rows.forEach(function(row, idx){
     styleBlockName(ws, r, 2, row.emp.name + (row.emp.active ? "" : " (nonaktif)"), idx%2===1 ? "FDF5F8" : "FADBE7");
@@ -1966,19 +2037,19 @@ function buildRingkasanSheet(wb, res){
     if(t[2]) vc.numFmt = t[2];
     r++;
   });
-  ws.getColumn(1).width = 16;
-  ws.getColumn(2).width = 30;
-  setupSheetPrint(ws, 5, "B");
+  setupSheetPrint(ws, 6, "B");
   ws.pageSetup.orientation = "portrait";
   return ws;
 }
 function buildDetailSheet(wb, res){
   const ws = wb.addWorksheet("Detail Harian", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 4 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 5 }]
   });
+  ws.getColumn(1).width = 32;
+  ws.getColumn(2).width = 78;
   styleTitleBlock(ws, 2, res.period.label);
-  styleSectionHeader(ws, 5, 2, "DETAIL ABSEN HARIAN");
+  styleSectionHeader(ws, 6, 2, "DETAIL ABSEN HARIAN");
   const inRange = recordsInRange(res.period.start, res.period.end)
     .filter(function(r){
       const dept = document.getElementById("rekapDept").value;
@@ -1990,7 +2061,7 @@ function buildDetailSheet(wb, res){
       if(a.date!==b.date) return a.date.localeCompare(b.date);
       return (a.name||"").localeCompare(b.name||"");
     });
-  let r = 6;
+  let r = 7;
   inRange.forEach(function(rec, idx){
     const st = displayStatus(rec);
     const dur = calcDuration(rec);
@@ -2009,7 +2080,7 @@ function buildDetailSheet(wb, res){
     r++;
     styleLabelValue(ws, r, "Durasi", dur!=null ? excelDuration(dur) : "—", { align: "center", numFmt: dur!=null ? "[h]:mm" : undefined });
     r++;
-    styleLabelValue(ws, r, "Terlambat (mnt)", isLate(rec) ? lateMinutes(rec) : (rec.status==="Hadir" ? 0 : "—"), { align: "center" });
+    styleLabelValue(ws, r, "Terlambat", isLate(rec) ? lateMinutes(rec)+" mnt" : (rec.status==="Hadir" ? "0 mnt" : "—"), { align: "center" });
     r++;
     styleLabelValue(ws, r, "Lembur", excelDuration(calcOvertime(rec)), { align: "center", numFmt: "[h]:mm" });
     r++;
@@ -2019,24 +2090,30 @@ function buildDetailSheet(wb, res){
     r++; // baris kosong antar record
   });
   styleBlockName(ws, r, 2, "Total: "+inRange.length+" record", "FADBE7");
-  ws.getColumn(1).width = 16;
-  ws.getColumn(2).width = 34;
-  setupSheetPrint(ws, 5, "B");
+  setupSheetPrint(ws, 6, "B");
   ws.pageSetup.orientation = "portrait";
   return ws;
 }
 function buildMatriksSheet(wb, res){
   // v3.3.5: DIBALIK — tanggal jadi baris ke bawah, karyawan jadi kolom (sempit, muat di HP)
+  // v3.3.6: kolom dilebarkan (total ≈ 110 unit ≈ 90% lebar layar HP; dulu 13+12 ≈ 40%)
   const colCount = 1 + res.rows.length;
   const ws = wb.addWorksheet("Matriks Kehadiran", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 1, ySplit: 5 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 1, ySplit: 6 }]
   });
+  ws.getColumn(1).width = 22;
+  const empW = Math.max(12, Math.min(29, Math.round(88 / Math.max(1, res.rows.length))));
+  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = empW;
   styleTitleBlock(ws, colCount, res.period.label);
-  // Header: Tanggal + nama karyawan
-  const hr = ws.getRow(5);
-  hr.height = 30;
+  // Header: Tanggal + nama karyawan (tinggi cukup bila nama membungkus)
+  const hr = ws.getRow(6);
   const headCells = ["Tanggal"].concat(res.rows.map(function(x){ return x.emp.name; }));
+  const hLines = Math.max.apply(null, headCells.map(function(h, i){
+    const w = i===0 ? 22 : empW;
+    return Math.max(1, Math.ceil(String(h).length / Math.max(8, w * 0.9)));
+  }));
+  hr.height = Math.max(24, 18 * hLines);
   headCells.forEach(function(h, i){
     const c = hr.getCell(i+1);
     c.value = h;
@@ -2045,7 +2122,7 @@ function buildMatriksSheet(wb, res){
     c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     c.border = THIN_BORDER;
   });
-  let r = 6;
+  let r = 7;
   res.dates.forEach(function(d, di){
     const row = ws.getRow(r);
     row.height = 20;
@@ -2111,11 +2188,9 @@ function buildMatriksSheet(wb, res){
     r++;
   });
   const lastCol = ws.getColumn(colCount).letter;
-  ws.autoFilter = { from: "A5", to: lastCol+"5" };
-  setupSheetPrint(ws, 5, lastCol);
+  ws.autoFilter = { from: "A6", to: lastCol+"6" };
+  setupSheetPrint(ws, 6, lastCol);
   ws.pageSetup.orientation = "portrait";
-  ws.getColumn(1).width = 13;
-  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = 12;
   return ws;
 }
 /* ---------- NAMA FILE EXPORT ---------- */
@@ -2755,11 +2830,18 @@ function bindEvents(){
       c.classList.add("on"); formStatus = c.dataset.status; updateTimeFields();
     };
   });
+  fillTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"));
+  fillTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"));
   document.querySelectorAll(".btn-now").forEach(function(b){
-    b.onclick = function(){ document.getElementById(b.dataset.target).value = nowTime(); updateDurPreview(); };
+    b.onclick = function(){
+      const t = b.dataset.target; // "fIn" atau "fOut" → isi pasangan dropdown jam+menit
+      setTimeSelects(document.getElementById(t+"H"), document.getElementById(t+"M"), nowTime());
+      updateDurPreview();
+    };
   });
-  document.getElementById("fIn").addEventListener("input", updateDurPreview);
-  document.getElementById("fOut").addEventListener("input", updateDurPreview);
+  ["fInH","fInM","fOutH","fOutM"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", updateDurPreview);
+  });
   document.getElementById("fDate").addEventListener("change", updateTimeFields);
   document.getElementById("btnSave").onclick = saveAttendance;
   document.getElementById("btnHeroAbsen").onclick = function(){
