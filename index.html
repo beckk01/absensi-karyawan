@@ -110,9 +110,31 @@ label.upload-btn{display:block; text-align:center; cursor:pointer}
 .search-box input{padding-left:40px}
 .search-box::before{content:"🔍"; position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:16px; z-index:1}
 select.employee-select{padding:13px 14px; font-size:16px}
+/* v3.3.7: dropdown kustom Barbie — ganti popup <select> bawaan yang polos */
+.csel-native{display:none !important}
+.csel-btn{width:100%; flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:13px 14px; border:1.5px solid var(--border); border-radius:12px; background:var(--input-bg);
+  color:var(--text); font-size:16px; font-weight:600; text-align:left; cursor:pointer}
+.csel-btn:focus{border-color:var(--pink); box-shadow:0 0 0 3px rgba(229,138,168,.25); outline:none}
+.csel-btn .csel-label{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.csel-btn.placeholder .csel-label{color:var(--muted); font-weight:400}
+.csel-btn .csel-chev{color:var(--pink-dark); font-size:14px; flex-shrink:0; transition:transform .2s}
+.csel-btn.open .csel-chev{transform:rotate(180deg)}
+.csel-list{position:fixed; z-index:250; background:var(--card); border:1.5px solid var(--pink);
+  border-radius:14px; box-shadow:0 10px 30px rgba(199,91,122,.28); padding:6px; overflow-y:auto;
+  animation:fadeIn .15s ease}
+.csel-opt{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+  padding:12px 14px; border:none; border-radius:10px; background:transparent; color:var(--text);
+  font-size:16px; font-weight:600; text-align:left; cursor:pointer}
+.csel-opt .csel-opt-text{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.csel-opt.sel{background:var(--pink-soft); color:var(--pink-dark); font-weight:800}
+.csel-opt:active{background:var(--pink-pale)}
+.csel-opt .csel-check{color:var(--pink-dark); font-weight:800; flex-shrink:0}
+.mode-badge{display:inline-block; padding:7px 14px; border-radius:999px; background:var(--pink-soft);
+  color:var(--pink-dark); font-size:14px; font-weight:700; margin:2px 0 6px}
 
 /* ============ DASHBOARD ============ */
-.dash-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.dash-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
 .dash-card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:14px;
   box-shadow:var(--shadow); text-align:center}
 .dash-card .num{font-size:28px; font-weight:800; line-height:1.1}
@@ -203,7 +225,6 @@ input[type="range"]{width:100%; accent-color:var(--pink)}
   background-position:center; opacity:.30}
 #pageBg{position:fixed; inset:0; z-index:0; pointer-events:none; background-size:cover; background-position:center top;
   background-repeat:no-repeat; opacity:.45}
-#headerDecor{height:44px; width:44px; object-fit:contain; flex-shrink:0; pointer-events:none}
 #splash{position:fixed; inset:0; z-index:300; background:var(--bg); display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:14px; transition:opacity .5s ease}
 #splash img{max-width:70vw; max-height:46vh; object-fit:contain}
@@ -280,7 +301,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 }
 #printArea{display:none}
 @media (max-width:380px){
-  .dash-grid{grid-template-columns:repeat(3,1fr)}
+  .dash-grid{grid-template-columns:repeat(2,1fr)}
   .header-title h1{font-size:17px}
   th,td{padding:7px 7px; font-size:13px}
 }
@@ -303,7 +324,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <h1 id="companyTitle">Absensi Karyawan Pabrik</h1>
       <p id="todayLine">—</p>
     </div>
-    <img id="headerDecor" class="hidden" alt="">
     <button class="icon-btn" id="themeBtn" title="Ganti mode terang/gelap">🌙</button>
   </div>
 </header>
@@ -316,6 +336,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div class="dash-card pink"><span class="sparkle">✦</span><div class="num" id="dashHadir">0</div><div class="lbl">Hadir hari ini</div></div>
       <div class="dash-card"><span class="sparkle">✦</span><div class="num red" id="dashBelum">0</div><div class="lbl">Belum absen</div></div>
       <div class="dash-card"><span class="sparkle">✦</span><div class="num orange" id="dashTelat">0</div><div class="lbl">Terlambat</div></div>
+      <div class="dash-card" id="dashPulangCard" style="cursor:pointer" title="Ketuk untuk lihat siapa yang belum absen pulang"><span class="sparkle">✦</span><div class="num" id="dashBelumPulang">0</div><div class="lbl">Belum absen pulang</div></div>
     </div>
 
     <div class="card hero-card" style="margin-top:14px">
@@ -331,6 +352,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
     <div class="card" id="absenFormCard" style="margin-top:14px">
       <h2>📝 Absen Baru</h2>
       <div class="cute-divider">♡ 🎀 ♡</div>
+      <div id="formModeBadge" class="mode-badge">📝 Absen Baru</div>
       <label for="fEmp">Nama karyawan</label>
       <div class="search-box"><input type="text" id="fEmpSearch" placeholder="Cari nama karyawan…" autocomplete="off"></div>
       <select id="fEmp" class="employee-select" style="margin-top:8px"></select>
@@ -350,7 +372,8 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 
       <div id="timeFields">
         <div class="time-stack">
-          <div>
+          <div id="inInfo" class="small" style="display:none; background:var(--pink-soft); border-radius:10px; padding:10px 12px; margin-bottom:4px"></div>
+          <div id="rowIn">
             <label for="fInH">Jam masuk</label>
             <div class="time-pick">
               <select id="fInH" aria-label="Jam masuk (jam)"></select>
@@ -359,7 +382,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
               <button type="button" class="btn-now" data-target="fIn">Sekarang</button>
             </div>
           </div>
-          <div>
+          <div id="rowOut">
             <label for="fOutH">Jam pulang</label>
             <div class="time-pick">
               <select id="fOutH" aria-label="Jam pulang (jam)"></select>
@@ -370,6 +393,10 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
           </div>
         </div>
         <p class="small muted" style="margin-top:6px">🕐 Format 24 jam — jam 6 sore = 18:00, jam 6 pagi = 06:00.</p>
+        <div style="margin-top:10px">
+          <label for="fOvertime">Lembur (opsional)</label>
+          <input type="text" id="fOvertime" placeholder="cth: 1:30 (1 jam 30 mnt) — kosongkan kalau tidak lembur" autocomplete="off">
+        </div>
         <div class="small muted" id="durPreview" style="margin-top:8px"></div>
       </div>
 
@@ -496,7 +523,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
             <thead><tr>
               <th>Nama</th><th class="num">Hadir</th><th class="num">Terlambat</th><th class="num">Izin</th>
               <th class="num">Sakit</th><th class="num">Cuti</th><th class="num">Alpa</th>
-              <th class="num">Total Jam</th><th class="num">Lembur</th>
             </tr></thead>
             <tbody id="rekapBody"></tbody>
           </table>
@@ -505,7 +531,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div class="card">
         <h3>⬇️ Export &amp; Bagikan</h3>
         <label for="exportFileName">Nama file</label>
-        <input type="text" id="exportFileName" autocomplete="off" spellcheck="false" placeholder="Absen Admin - DD-MM-YYYY sampai DD-MM-YYYY">
+        <input type="text" id="exportFileName" autocomplete="off" spellcheck="false" placeholder="Absen Admin - DD.MM.YYYY - DD.MM.YYYY">
         <p class="small muted">Otomatis ikut periode. Bisa diubah.</p>
         <button class="btn" id="btnExportXlsx">📗 Export Excel (.xlsx)</button>
         <button class="btn btn-secondary" id="btnExportCsv">📄 Export CSV</button>
@@ -565,8 +591,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="time" id="sStdStart" value="07:00">
       <label for="sTolerance">Toleransi telat (menit)</label>
       <input type="number" id="sTolerance" min="0" max="120" step="1">
-      <label for="sNormalHours">Jam kerja normal / hari</label>
-      <input type="number" id="sNormalHours" min="1" max="24" step="0.5">
       <div class="switch-row"><div><b>Abaikan hari Minggu</b><br><span class="muted small">Minggu tanpa absen bukan Alpa</span></div>
         <label class="switch"><input type="checkbox" id="sIgnoreSunday"><span class="slider"></span></label></div>
       <div class="switch-row"><div><b>Abaikan hari libur</b><br><span class="muted small">Tanggal libur bukan Alpa</span></div>
@@ -590,7 +614,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div id="decorThumbs" class="chip-row" style="margin-top:10px"></div>
       <label for="decorPos">Posisi gambar</label>
       <select id="decorPos">
-        <option value="header">Header (di samping judul)</option>
         <option value="background">Latar belakang halaman</option>
         <option value="splash">Layar pembuka (splash)</option>
         <option value="empty">Halaman kosong</option>
@@ -631,7 +654,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.6 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.7 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -743,12 +766,13 @@ function minutesOf(t){
   const m = (+p[0])*60 + (+p[1]);
   return isNaN(m) ? null : m;
 }
-/* v3.3.6: pemilih jam dropdown — label eksplisit pagi/sore supaya "5 sore" tidak tertukar "05 pagi" */
+/* v3.3.7: label jam SINGKAT — "06 pagi", "17 sore" (tanpa pengulangan & tanpa "—") */
 function hourLabel(h){
-  if(h===0) return "00 — 12 malam";
-  if(h===12) return "12 — 12 siang";
-  if(h<12) return pad(h)+" — "+h+" pagi";
-  return pad(h)+" — "+(h-12)+" sore";
+  if(h===0) return "00 malam";
+  if(h===12) return "12 siang";
+  if(h<12) return pad(h)+" pagi";
+  if(h<=18) return pad(h)+" sore";
+  return pad(h)+" malam";
 }
 function fillTimeSelects(hSel, mSel){
   if(!hSel || !mSel) return;
@@ -758,6 +782,7 @@ function fillTimeSelects(hSel, mSel){
   let m = "<option value=''>— Menit —</option>";
   for(let i=0;i<60;i++) m += "<option value='"+i+"'>"+pad(i)+"</option>";
   mSel.innerHTML = m;
+  cselSync(hSel); cselSync(mSel);
 }
 function timeFromSelects(hSel, mSel){
   if(!hSel || !mSel || hSel.value==="" || mSel.value==="") return "";
@@ -766,10 +791,144 @@ function timeFromSelects(hSel, mSel){
 function setTimeSelects(hSel, mSel, hhmm){
   if(!hSel || !mSel) return;
   const m = minutesOf(hhmm);
-  if(m==null){ hSel.value = ""; mSel.value = ""; return; }
+  if(m==null){ hSel.value = ""; mSel.value = ""; syncCustomSelect(hSel); syncCustomSelect(mSel); return; }
   hSel.value = String(Math.floor(m/60));
   mSel.value = String(m%60);
+  syncCustomSelect(hSel); syncCustomSelect(mSel);
 }
+/* ---------- DROPDOWN KUSTOM BARBIE (v3.3.7) ----------
+   Ganti popup <select> bawaan yang polos: <select> asli tetap ada (tersembunyi) dan
+   semua kode lama tetap membaca/menulis .value/.options-nya; UI kustom hanya
+   mencerminkan isinya. Pilih → set value + dispatch "change" (listener lama jalan). */
+let cselOpen = null; // {sel, btn, list}
+function cselOptions(sel){
+  const out = [];
+  for(let i=0;i<sel.options.length;i++){
+    const o = sel.options[i];
+    out.push({ value: o.value, text: o.textContent });
+  }
+  return out;
+}
+function cselSync(sel){
+  const wrap = sel && sel._csel;
+  if(!wrap) return;
+  const opts = cselOptions(sel);
+  const cur = sel.value;
+  const curOpt = opts.find(function(o){ return o.value===cur; });
+  wrap.label.textContent = curOpt ? curOpt.text : (opts.length ? opts[0].text : "");
+  // Teks diawali "—" = placeholder ("— Pilih karyawan —") → tampil redup
+  wrap.btn.classList.toggle("placeholder", !curOpt || (curOpt.text||"").trim().indexOf("—")===0);
+  if(cselOpen && cselOpen.sel===sel) cselRenderList(sel);
+}
+function syncCustomSelect(sel){ if(sel) cselSync(sel); }
+function cselRenderList(sel){
+  const wrap = sel._csel;
+  const list = wrap.list;
+  const cur = sel.value;
+  list.innerHTML = "";
+  cselOptions(sel).forEach(function(o){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "csel-opt" + (o.value===cur ? " sel" : "");
+    b.setAttribute("role", "option");
+    const t = document.createElement("span");
+    t.className = "csel-opt-text";
+    t.textContent = o.text;
+    b.appendChild(t);
+    if(o.value===cur){
+      const c = document.createElement("span");
+      c.className = "csel-check";
+      c.textContent = "✓";
+      b.appendChild(c);
+    }
+    b.addEventListener("click", function(e){
+      e.stopPropagation();
+      sel.value = o.value;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      cselSync(sel);
+      cselClose();
+    });
+    list.appendChild(b);
+  });
+}
+function cselPosition(sel){
+  const wrap = sel._csel;
+  const r = wrap.btn.getBoundingClientRect();
+  const list = wrap.list;
+  list.style.left = Math.max(8, r.left) + "px";
+  list.style.width = Math.min(r.width, window.innerWidth - 16) + "px";
+  const maxH = 280;
+  const below = window.innerHeight - r.bottom - 12;
+  const above = r.top - 12;
+  if(below >= 160 || below >= above){
+    list.style.top = (r.bottom + 6) + "px";
+    list.style.bottom = "auto";
+    list.style.maxHeight = Math.max(120, Math.min(maxH, below)) + "px";
+  } else {
+    list.style.bottom = (window.innerHeight - r.top + 6) + "px";
+    list.style.top = "auto";
+    list.style.maxHeight = Math.max(120, Math.min(maxH, above)) + "px";
+  }
+}
+function cselOpenList(sel){
+  cselClose();
+  const wrap = sel._csel;
+  cselRenderList(sel);
+  document.body.appendChild(wrap.list);
+  cselPosition(sel);
+  wrap.btn.classList.add("open");
+  cselOpen = { sel: sel, btn: wrap.btn, list: wrap.list };
+}
+function cselClose(){
+  if(!cselOpen) return;
+  cselOpen.btn.classList.remove("open");
+  if(cselOpen.list.parentNode) cselOpen.list.parentNode.removeChild(cselOpen.list);
+  cselOpen = null;
+}
+function enhanceSelect(sel){
+  if(!sel || sel._csel) return;
+  sel.classList.add("csel-native");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "csel-btn";
+  btn.setAttribute("aria-haspopup", "listbox");
+  const cs = getComputedStyle(sel);
+  if(cs && cs.marginTop && cs.marginTop!=="0px") btn.style.marginTop = cs.marginTop;
+  const label = document.createElement("span");
+  label.className = "csel-label";
+  const chev = document.createElement("span");
+  chev.className = "csel-chev";
+  chev.textContent = "▾";
+  btn.appendChild(label); btn.appendChild(chev);
+  const list = document.createElement("div");
+  list.className = "csel-list";
+  list.setAttribute("role", "listbox");
+  sel.parentNode.insertBefore(btn, sel.nextSibling);
+  sel._csel = { btn: btn, label: label, list: list };
+  btn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if(cselOpen && cselOpen.sel===sel){ cselClose(); return; }
+    cselSync(sel);
+    cselOpenList(sel);
+  });
+  sel.addEventListener("change", function(){ cselSync(sel); });
+  if(window.MutationObserver){
+    const mo = new MutationObserver(function(){ cselSync(sel); });
+    mo.observe(sel, { childList: true });
+  }
+  cselSync(sel);
+}
+function enhanceAllSelects(root){
+  (root||document).querySelectorAll("select").forEach(function(s){ enhanceSelect(s); });
+}
+document.addEventListener("pointerdown", function(e){
+  if(cselOpen && !cselOpen.list.contains(e.target) && e.target!==cselOpen.btn && !cselOpen.btn.contains(e.target)) cselClose();
+});
+window.addEventListener("resize", cselClose);
+window.addEventListener("scroll", function(e){
+  if(cselOpen && e.target!==cselOpen.list) cselClose();
+}, true);
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") cselClose(); });
 function fmtTime(hhmm){
   // Satu format jam untuk semua tampilan (HH:MM) supaya konsisten di mana pun
   const m = minutesOf(hhmm);
@@ -832,14 +991,13 @@ function defaultSettings(){
     company: "PT Maju Bersama",
     standardStart: "07:00",
     lateTolerance: 15,
-    normalHours: 8,
     ignoreSunday: true,
     ignoreHoliday: true,
     holidays: ["2026-12-25","2027-01-01"],
     pinHash: "",
     theme: "light",
     depts: ["Produksi"],
-    decor: { position: "header", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null }
+    decor: { position: "background", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null }
   };
 }
 function loadAll(){
@@ -850,8 +1008,8 @@ function loadAll(){
     settings = s && typeof s === "object" ? Object.assign(defaultSettings(), s) : defaultSettings();
     if(!settings.standardStart) settings.standardStart = "07:00";
     settings.decor = Object.assign(defaultSettings().decor, (s && s.decor) || {});
-    // Migrasi: posisi "corner" sudah dihapus — pindahkan ke "header"
-    if(settings.decor.position === "corner"){ settings.decor.position = "header"; saveSettings(); }
+    // Migrasi v3.3.7: posisi "header" & "corner" sudah dihapus — pindahkan ke "background"
+    if(settings.decor.position === "corner" || settings.decor.position === "header"){ settings.decor.position = "background"; saveSettings(); }
     // Migrasi v3.3.5: daftar bagian — gabung bawaan + bagian yang sudah dipakai di data lama
     // (mis. nama bagian yang dulu diketik bebas), supaya tidak hilang dari dropdown.
     if(!Array.isArray(settings.depts)) settings.depts = ["Produksi"];
@@ -880,24 +1038,26 @@ function loadAll(){
   migrateSampleTrim();
 }
 function migrateSampleTrim(){
-  // SATU KALI saja (flag di settings). Hanya jalan bila data tersimpan PERSIS set contoh
-  // lama: semua karyawan bernama "Contoh — ..." DAN bagian persis Produksi + Gudang.
-  // Data asli (ada karyawan bukan contoh) TIDAK PERNAH disentuh.
+  // SATU KALI saja (flag di settings). Berbasis PREFIX "Contoh — " (v3.3.7 — ganti
+  // logika v3.3.6 yang menuntut data PERSIS set contoh lama, sehingga tidak jalan
+  // di HP Beck yang datanya sudah berubah): pertahankan HANYA karyawan contoh
+  // pertama (diutamakan "Contoh — Budi Santoso"), hapus karyawan contoh LAIN
+  // beserta record absen mereka. Karyawan ASLI (nama tidak diawali "Contoh — ")
+  // TIDAK PERNAH disentuh. Lalu hapus bagian "Gudang" kalau sudah tidak dipakai.
   try{
-    if(settings.sampleTrimmed336) return;
-    settings.sampleTrimmed336 = true;
-    if(employees.length===0){ saveSettings(); return; }
-    const allSample = employees.every(function(e){ return (e.name||"").indexOf("Contoh —")===0; });
-    const deptSet = (settings.depts||[]).slice().sort();
-    const isOldSet = allSample && deptSet.length===2 && deptSet[0]==="Gudang" && deptSet[1]==="Produksi";
-    if(!isOldSet){ saveSettings(); return; }
-    const keep = employees.filter(function(e){ return e.name==="Contoh — Budi Santoso"; });
-    if(keep.length===0){ saveSettings(); return; } // Budi tidak ada → jangan ubah apa pun
-    const keepIds = {};
-    keep.forEach(function(e){ keepIds[e.id]=true; });
-    employees = keep;
-    records = records.filter(function(r){ return keepIds[r.empId]; });
-    settings.depts = ["Produksi"];
+    if(settings.sampleTrimmed337) return;
+    settings.sampleTrimmed337 = true;
+    const samples = employees.filter(function(e){ return (e.name||"").indexOf("Contoh —")===0; });
+    if(samples.length===0){ saveSettings(); return; }
+    const keep = samples.find(function(e){ return e.name==="Contoh — Budi Santoso"; }) || samples[0];
+    const removeIds = {};
+    samples.forEach(function(e){ if(e.id!==keep.id) removeIds[e.id]=true; });
+    if(Object.keys(removeIds).length===0){ saveSettings(); return; }
+    employees = employees.filter(function(e){ return !removeIds[e.id]; });
+    records = records.filter(function(r){ return !removeIds[r.empId]; });
+    if(!employees.some(function(e){ return (e.dept||"")==="Gudang"; })){
+      settings.depts = (settings.depts||[]).filter(function(d){ return d!=="Gudang"; });
+    }
     saveEmployees(); saveRecords(); saveSettings();
   }catch(e){}
 }
@@ -1014,7 +1174,7 @@ function showModal(html){
   back.addEventListener("click", function(e){ if(e.target===back) closeModal(); });
   return root.querySelector(".modal");
 }
-function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
+function closeModal(){ cselClose(); document.getElementById("modalRoot").innerHTML = ""; }
 function confirmModal(title, body, okLabel, danger){
   return new Promise(function(resolve){
     const m = showModal(
@@ -1080,12 +1240,6 @@ function displayStatus(rec){
   if(rec.status === "Hadir" && isLate(rec)) return "Terlambat";
   return rec.status;
 }
-function calcOvertime(rec){
-  const dur = calcDuration(rec);
-  if(dur==null) return 0;
-  const normal = (settings.normalHours||8)*60;
-  return Math.max(0, dur - normal);
-}
 function findDuplicate(empId, date, excludeId){
   return records.find(function(r){ return r.empId===empId && r.date===date && r.id!==excludeId; });
 }
@@ -1103,6 +1257,7 @@ function isIgnoredDay(iso){
 
 /* ---------- NAVIGASI ---------- */
 function showPage(name){
+  cselClose();
   currentPage = name;
   document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("active"); });
   const pg = document.getElementById("page-"+name);
@@ -1111,6 +1266,7 @@ function showPage(name){
     b.classList.toggle("on", b.dataset.page===name);
   });
   window.scrollTo({ top: 0 });
+  if(name==="absen") fillEmployeeSelect(document.getElementById("fEmpSearch").value);
   if(name==="riwayat") renderHistory();
   if(name==="rekap") initRekapDefaults();
   if(name==="pengaturan") renderSettings();
@@ -1143,20 +1299,101 @@ function fillEmployeeSelect(filterText){
     sel.appendChild(o);
   });
   if(prev && list.some(function(e){ return e.id===prev; })) sel.value = prev;
+  cselSync(sel);
   updateTimeFields();
 }
-function updateTimeFields(){
+/* ---------- ALUR ABSEN 2 LANGKAH (v3.3.7) ----------
+   Langkah 1 "Absen Masuk": cari nama → isi jam masuk saja (default jam sekarang).
+   Langkah 2 "Absen Pulang": cari nama yang sama → isi jam pulang saja (jam masuk
+   tampil sebagai info read-only). Mode dihitung dari record karyawan di tanggal itu. */
+let lastFormKey = "";
+function getFormMode(){
+  if(formStatus !== "Hadir") return "nonhadir";
+  const empId = document.getElementById("fEmp").value;
+  const date = document.getElementById("fDate").value;
+  if(!empId || !date) return "masuk";
+  const rec = findDuplicate(empId, date, null);
+  if(!rec || rec.status !== "Hadir") return "masuk";
+  if(rec.in && !rec.out) return "pulang";
+  if(rec.in && rec.out) return "lengkap";
+  return "masuk";
+}
+/* Jam efektif form: mode "pulang" memakai jam masuk dari record yang sudah ada */
+function currentFormTimes(){
+  const mode = getFormMode();
+  if(formStatus !== "Hadir") return { inn: "", out: "", mode: mode };
+  if(mode === "pulang"){
+    const rec = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
+    return { inn: rec ? (rec.in||"") : "", out: timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM")), mode: mode };
+  }
+  return {
+    inn: timeFromSelects(document.getElementById("fInH"), document.getElementById("fInM")),
+    out: mode === "lengkap" ? timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM")) : "",
+    mode: mode
+  };
+}
+function autoFillTimeIfEmpty(hSel, mSel){
+  if(hSel.value==="" && mSel.value==="") setTimeSelects(hSel, mSel, nowTime());
+}
+function updateFormModeUI(){
+  const mode = getFormMode();
   const timeFields = document.getElementById("timeFields");
   timeFields.style.display = (formStatus === "Hadir") ? "" : "none";
+  const rowIn = document.getElementById("rowIn");
+  const rowOut = document.getElementById("rowOut");
+  const inInfo = document.getElementById("inInfo");
+  const badge = document.getElementById("formModeBadge");
+  const btnSave = document.getElementById("btnSave");
+  if(formStatus !== "Hadir"){
+    rowIn.style.display = ""; rowOut.style.display = ""; inInfo.style.display = "none";
+    badge.textContent = "📝 Absen Baru — " + formStatus;
+    btnSave.textContent = "💾 Simpan Absen";
+  } else if(mode === "masuk"){
+    rowIn.style.display = ""; rowOut.style.display = "none"; inInfo.style.display = "none";
+    badge.textContent = "🟢 Absen Masuk — isi jam masuk";
+    btnSave.textContent = "💾 Simpan Absen Masuk";
+  } else if(mode === "pulang"){
+    rowIn.style.display = "none"; rowOut.style.display = ""; inInfo.style.display = "";
+    const rec = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
+    inInfo.textContent = rec && rec.in ? "🕐 Jam masuk sudah terisi: " + fmtTime(rec.in) + " — sekarang isi jam pulang." : "";
+    badge.textContent = "🔵 Absen Pulang — lengkapi jam pulang";
+    btnSave.textContent = "💾 Simpan Absen Pulang";
+  } else { // lengkap
+    rowIn.style.display = ""; rowOut.style.display = ""; inInfo.style.display = "none";
+    badge.textContent = "✏️ Absen sudah lengkap — ubah jam bila perlu";
+    btnSave.textContent = "💾 Simpan Perubahan";
+  }
+  // Isi awal hanya saat karyawan/tanggal/status BERGANTI (jangan timpa editan user)
+  const key = document.getElementById("fEmp").value + "|" + document.getElementById("fDate").value + "|" + formStatus;
+  if(key !== lastFormKey){
+    lastFormKey = key;
+    if(formStatus === "Hadir"){
+      if(mode === "masuk") autoFillTimeIfEmpty(document.getElementById("fInH"), document.getElementById("fInM"));
+      else if(mode === "pulang") autoFillTimeIfEmpty(document.getElementById("fOutH"), document.getElementById("fOutM"));
+      else if(mode === "lengkap"){
+        const rec = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
+        if(rec){ setTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"), rec.in||""); setTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"), rec.out||""); }
+      }
+      // Lembur manual: isi dari record yang sudah ada (biar tidak tertimpa kosong saat absen pulang)
+      const recOt = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
+      if(recOt && (recOt.overtime||0)>0) document.getElementById("fOvertime").value = fmtDuration(recOt.overtime);
+    }
+  }
   updateDurPreview();
 }
+function updateTimeFields(){ updateFormModeUI(); }
 function updateDurPreview(){
   const el = document.getElementById("durPreview");
   if(formStatus !== "Hadir"){ el.textContent = ""; return; }
-  const inn = timeFromSelects(document.getElementById("fInH"), document.getElementById("fInM"));
-  const out = timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM"));
+  const t = currentFormTimes();
+  const inn = t.inn, out = t.out;
+  if(t.mode === "masuk"){
+    if(!inn){ el.textContent = ""; return; }
+    el.textContent = "Jam masuk: " + fmtTime(inn) + " — jam pulang diisi nanti saat pulang.";
+    return;
+  }
   if(!inn && !out){ el.textContent = ""; return; }
-  if(!inn || !out){ el.textContent = "Isi jam masuk & pulang dulu."; return; }
+  if(!inn || !out){ el.textContent = t.mode === "pulang" ? "Isi jam pulang dulu." : "Isi jam masuk & pulang dulu."; return; }
   const rec = { in: inn, out: out, status: "Hadir" };
   const dur = calcDuration(rec);
   if(dur==null){
@@ -1167,43 +1404,68 @@ function updateDurPreview(){
     return;
   }
   let txt = "Durasi: "+fmtDuration(dur)+" ("+fmtDurationLong(dur)+")";
-  const ot = calcOvertime(rec);
-  if(ot>0) txt += " • Lembur: "+fmtDuration(ot);
   if(isLate(rec)) txt += " • ⏰ Terlambat "+lateMinutes(rec)+" menit";
   el.textContent = txt;
 }
+/* v3.3.7: Lembur MANUAL isi pemakai (menit). Terima "1:30" (1 jam 30 mnt),
+   angka desimal jam ("1.5"), atau menit ("90"). Kosong = 0 (tidak lembur).
+   null = format tidak dikenali. Aplikasi TIDAK menghitung lembur otomatis. */
+function parseOvertime(str){
+  if(str==null) return 0;
+  const s = String(str).trim().replace(",", ".");
+  if(s==="") return 0;
+  const m = s.match(/^(\d{1,2}):([0-5]\d)$/);
+  if(m) return parseInt(m[1],10)*60 + parseInt(m[2],10);
+  if(/^\d+(\.\d+)?$/.test(s)){
+    const v = parseFloat(s);
+    if(v>24*60) return null;
+    return v<=12 ? Math.round(v*60) : Math.round(v);
+  }
+  return null;
+}
 function collectForm(){
+  const t = currentFormTimes();
   return {
     empId: document.getElementById("fEmp").value,
     date: document.getElementById("fDate").value,
     status: formStatus,
-    in: timeFromSelects(document.getElementById("fInH"), document.getElementById("fInM")),
-    out: timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM")),
-    notes: document.getElementById("fNotes").value.trim()
+    in: t.inn,
+    out: t.out,
+    overtime: formStatus==="Hadir" ? parseOvertime(document.getElementById("fOvertime").value) : 0,
+    notes: document.getElementById("fNotes").value.trim(),
+    mode: t.mode
   };
 }
 function validateFormData(d, excludeId){
   // return {ok, msg}
   if(!d.empId) return { ok:false, msg:"Pilih dulu nama karyawan." };
   if(!d.date || !parseISO(d.date)) return { ok:false, msg:"Tanggal tidak valid." };
+  if(d.overtime===null || d.overtime===undefined) return { ok:false, msg:"Format lembur tidak dikenali. Tulis mis. 1:30 untuk 1 jam 30 menit." };
   if(d.status === "Hadir"){
     if(!d.in) return { ok:false, msg:"Jam masuk wajib diisi untuk status Hadir." };
-    if(!d.out) return { ok:false, msg:"Jam pulang wajib diisi untuk status Hadir." };
-    const a = minutesOf(d.in), b = minutesOf(d.out);
-    if(a==null || b==null) return { ok:false, msg:"Format jam tidak valid." };
-    if(b < a){
-      const sug = (b<12*60) ? fmtDuration(b+12*60) : null;
-      return { ok:false, msg:"Jam pulang "+fmtTime(d.out)+" lebih awal dari jam masuk "+fmtTime(d.in)+"." +
-        (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "") };
+    // Mode "masuk": jam pulang diisi nanti saat pulang (boleh kosong).
+    // Mode "pulang"/"lengkap": jam pulang wajib.
+    if((d.mode === "pulang" || d.mode === "lengkap") && !d.out) return { ok:false, msg:"Jam pulang wajib diisi untuk status Hadir." };
+    if(d.in && d.out){
+      const a = minutesOf(d.in), b = minutesOf(d.out);
+      if(a==null || b==null) return { ok:false, msg:"Format jam tidak valid." };
+      if(b < a){
+        const sug = (b<12*60) ? fmtDuration(b+12*60) : null;
+        return { ok:false, msg:"Jam pulang "+fmtTime(d.out)+" lebih awal dari jam masuk "+fmtTime(d.in)+"." +
+          (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "") };
+      }
     }
   }
   return { ok:true };
 }
 function resetAttendanceForm(){
+  lastFormKey = ""; // biar isi awal (jam sekarang) terisi lagi di form berikutnya
   document.getElementById("fEmpSearch").value = "";
   document.getElementById("fEmp").value = "";
+  cselSync(document.getElementById("fEmp"));
   setTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"), "");
   setTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"), "");
+  document.getElementById("fOvertime").value = "";
   document.getElementById("fNotes").value = "";
   fillEmployeeSelect("");
   updateDurPreview();
@@ -1215,29 +1477,41 @@ async function saveAttendance(){
   const emp = employeeById(d.empId);
   if(!emp){ toast("⚠️ Karyawan tidak ditemukan."); return; }
   const dup = findDuplicate(d.empId, d.date, null);
-  if(dup){
+  if(!dup){
+    // Baru: absen masuk saja (jam pulang kosong, dilengkapi nanti) atau non-Hadir
+    const rec = {
+      id: uid(), empId: d.empId, name: emp.name, dept: emp.dept || "",
+      date: d.date, in: d.in, out: d.out, overtime: d.overtime||0, status: d.status,
+      notes: d.notes, createdAt: Date.now(), updatedAt: Date.now()
+    };
+    records.push(rec);
+    saveRecords();
+    showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(rec));
+    resetAttendanceForm();
+    afterDataChange();
+    return;
+  }
+  // Ada record di tanggal yang sama — alur 2 langkah:
+  // "pulang" (lengkapi jam pulang yang kosong) & "masuk" (isi jam masuk yang kosong)
+  // langsung UPDATE tanpa konfirmasi. Konfirmasi hanya untuk menimpa jam/status yang sudah terisi.
+  const mode = d.mode;
+  const completingOut = (mode === "pulang");
+  const fillingMissingIn = (mode === "masuk" && dup.status === "Hadir" && !dup.in);
+  if(!completingOut && !fillingMissingIn){
     const ok = await confirmModal(
       "Sudah Ada Absen",
       "Karyawan <b>"+esc(emp.name)+"</b> sudah absen "+fmtDateID(d.date)+" ("+esc(displayStatus(dup))+"). Ganti dengan data baru?",
       "Ya, Ganti Data Lama", false);
     if(!ok) return;
-    Object.assign(dup, {
-      in: d.in, out: d.out, status: d.status, notes: d.notes, updatedAt: Date.now()
-    });
-    saveRecords();
-    showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(dup));
-    resetAttendanceForm();
-    afterDataChange();
-    return;
   }
-  const rec = {
-    id: uid(), empId: d.empId, name: emp.name, dept: emp.dept || "",
-    date: d.date, in: d.in, out: d.out, status: d.status,
-    notes: d.notes, createdAt: Date.now(), updatedAt: Date.now()
-  };
-  records.push(rec);
+  if(completingOut){
+    dup.out = d.out; // jam masuk dipertahankan dari record lama
+  } else {
+    dup.in = d.in; dup.out = d.out;
+  }
+  dup.overtime = d.overtime||0; dup.status = d.status; dup.notes = d.notes; dup.updatedAt = Date.now();
   saveRecords();
-  showSuccessModal(emp.name, d.date, d.in, d.out, displayStatus(rec));
+  showSuccessModal(emp.name, d.date, dup.in, dup.out, displayStatus(dup));
   resetAttendanceForm();
   afterDataChange();
 }
@@ -1256,9 +1530,27 @@ function renderDashboard(){
   const telat = todays.filter(function(r){ return isLate(r); }).length;
   const empIds = new Set(todays.map(function(r){ return r.empId; }));
   const belum = activeEmployees().filter(function(e){ return !empIds.has(e.id); }).length;
+  const belumPulang = todays.filter(function(r){ return r.status==="Hadir" && r.in && !r.out; }).length;
   document.getElementById("dashHadir").textContent = hadir;
   document.getElementById("dashBelum").textContent = belum;
   document.getElementById("dashTelat").textContent = telat;
+  document.getElementById("dashBelumPulang").textContent = belumPulang;
+}
+/* v3.3.7: ketuk kartu "Belum absen pulang" → lihat SIAPA saja yang belum pulang */
+function showBelumPulang(){
+  const t = todayISO();
+  const list = recordsForDate(t).filter(function(r){ return r.status==="Hadir" && r.in && !r.out; })
+    .sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
+  const body = list.length===0
+    ? "<p class='muted'>Semua yang absen masuk hari ini sudah absen pulang. 🎉</p>"
+    : "<p class='muted'>Karyawan di bawah ini sudah absen masuk tapi belum absen pulang hari ini ("+fmtDateID(t)+"):</p>" +
+      list.map(function(r){
+        return "<div class='list-item'><div class='top'><div><div class='name'>"+esc(r.name)+"</div>"+
+          "<div class='meta'>"+esc(r.dept||"-")+" • Masuk "+fmtTime(r.in)+"</div></div></div></div>";
+      }).join("");
+  showModal("<h2>🔵 Belum Absen Pulang</h2>"+body+
+    "<div class='modal-actions'><button class='btn' id='bpClose'>Tutup</button></div>")
+    .querySelector("#bpClose").onclick = closeModal;
 }
 function renderTodayList(){
   const t = todayISO();
@@ -1276,6 +1568,7 @@ function renderTodayList(){
       '<span class="badge '+st+'">'+st+'</span></div>'+
       '<div class="times">'+(r.in? fmtTime(r.in)+" – "+(r.out?fmtTime(r.out):"—") : "Tanpa jam")+
       (dur!=null ? ' • Durasi '+fmtDuration(dur) : '')+
+      ((r.overtime||0)>0 ? ' • Lembur '+fmtDuration(r.overtime) : '')+
       (isLate(r) ? ' • ⏰ Telat '+lateMinutes(r)+' mnt' : '')+'</div>'+
       (r.notes? '<div class="meta">📝 '+esc(r.notes)+'</div>' : '')+
       '</div>';
@@ -1292,8 +1585,17 @@ function renderEmpList(){
   wrap.innerHTML = employees.map(function(e){
     return '<div class="emp-row"><div class="info"><b>'+esc(e.name)+(e.sample?' <span class="badge Belum">Contoh</span>':'')+'</b>'+
       '<span>'+esc(e.dept||"Tanpa bagian")+(e.active?"":" • (nonaktif)")+'</span></div>'+
+      (e.active
+        ? '<button class="mini-btn" data-deact-emp="'+e.id+'">⏸️ Nonaktifkan</button>'
+        : '<button class="mini-btn" data-act-emp="'+e.id+'">✅ Aktifkan</button>')+
       '<button class="mini-btn danger" data-del-emp="'+e.id+'">🗑️ Hapus</button></div>';
   }).join("");
+  wrap.querySelectorAll("[data-deact-emp]").forEach(function(btn){
+    btn.onclick = function(){ setEmployeeActive(btn.dataset.deactEmp, false); };
+  });
+  wrap.querySelectorAll("[data-act-emp]").forEach(function(btn){
+    btn.onclick = function(){ setEmployeeActive(btn.dataset.actEmp, true); };
+  });
   wrap.querySelectorAll("[data-del-emp]").forEach(function(btn){
     btn.onclick = function(){ deleteEmployee(btn.dataset.delEmp); };
   });
@@ -1318,16 +1620,39 @@ async function deleteEmployee(id){
   if(!okPin) return;
   const count = records.filter(function(r){ return r.empId===id; }).length;
   const ok = await confirmModal("Hapus Karyawan?",
-    "Hapus <b>"+esc(e.name)+"</b> dari daftar pilihan?"+(count>0 ? "<br>"+count+" riwayat absen lama tetap aman dan nama lama tetap tampil di riwayat." : "<br>Belum ada riwayat absen untuk karyawan ini."),
+    "Hapus <b>"+esc(e.name)+"</b> secara permanen?"+(count>0 ? "<br>"+count+" riwayat absen karyawan ini juga akan ikut terhapus dari Riwayat, Rekap, dan export." : "<br>Belum ada riwayat absen untuk karyawan ini."),
     "Ya, Hapus", true);
   if(!ok) return;
-  e.active = false; // soft-delete: riwayat & rekap lama tetap menampilkan nama
+  // v3.3.7: hapus PERMANEN — karyawan + SEMUA record absennya (tidak ada record yatim)
+  employees = employees.filter(function(x){ return x.id!==id; });
+  records = records.filter(function(r){ return r.empId!==id; });
+  if(rekapSelectedEmps) rekapSelectedEmps = rekapSelectedEmps.filter(function(x){ return x!==id; });
+  saveEmployees(); saveRecords();
+  fillEmployeeSelect(document.getElementById("fEmpSearch").value);
+  renderEmpList();
+  renderDeptFilter();
+  renderDashboard();
+  renderTodayList();
+  if(currentPage==="riwayat") renderHistory();
+  if(currentPage==="rekap"){
+    renderRekapEmpChips(); renderRekapEmpList();
+    if(!document.getElementById("rekapResult").classList.contains("hidden")) renderRekapPreview();
+  }
+  toast("🗑️ "+e.name+" dihapus beserta "+count+" riwayat absen.");
+}
+/* v3.3.7: nonaktifkan = sembunyikan dari pilihan saja (riwayat & rekap tetap ada) */
+function setEmployeeActive(id, active){
+  const e = employeeById(id);
+  if(!e) return;
+  e.active = active;
   saveEmployees();
   fillEmployeeSelect(document.getElementById("fEmpSearch").value);
   renderEmpList();
   renderDeptFilter();
   renderDashboard();
-  toast("🗑️ "+e.name+" dihapus dari daftar pilihan.");
+  renderTodayList();
+  if(currentPage==="rekap"){ renderRekapEmpChips(); renderRekapEmpList(); }
+  toast(active ? "✅ "+e.name+" diaktifkan lagi." : "⏸️ "+e.name+" dinonaktifkan — tidak muncul di pilihan.");
 }
 function renderDeptFilter(){
   const sel = document.getElementById("rekapDept");
@@ -1340,6 +1665,7 @@ function renderDeptFilter(){
     sel.appendChild(o);
   });
   if(prev && depts.indexOf(prev)>=0) sel.value = prev;
+  cselSync(sel);
 }
 
 /* ---------- MANAJEMEN BAGIAN ---------- */
@@ -1354,6 +1680,7 @@ function fillDeptSelects(){
     sel.appendChild(o);
   });
   if(prev && (settings.depts||[]).indexOf(prev)>=0) sel.value = prev;
+  cselSync(sel);
 }
 function renderDeptList(){
   fillDeptSelects();
@@ -1459,7 +1786,7 @@ function renderHistory(){
   wrap.innerHTML = list.map(function(r){
     const st = displayStatus(r);
     const dur = calcDuration(r);
-    const ot = calcOvertime(r);
+    const ot = r.overtime||0; // v3.3.7: lembur MANUAL isi pemakai
     return '<div class="list-item"><div class="top"><div><div class="name">'+esc(r.name)+'</div>'+
       '<div class="meta">'+fmtDateID(r.date)+' • '+esc(dayNameID(r.date))+' • '+esc(r.dept||"-")+'</div></div>'+
       '<span class="badge '+st+'">'+st+'</span></div>'+
@@ -1519,7 +1846,8 @@ function openEditModal(id){
       }).join("")+"</div>"+
     "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><div class='time-pick'><select id='eInH'></select><span class='time-sep'>:</span><select id='eInM'></select></div></div>"+
     "<div><label>Jam pulang</label><div class='time-pick'><select id='eOutH'></select><span class='time-sep'>:</span><select id='eOutM'></select></div></div></div>"+
-    "<p class='small muted'>🕐 Pilih jam 17 — 5 sore untuk pulang sore.</p></div>"+
+    "<p class='small muted'>🕐 Pilih jam 17 sore untuk pulang sore.</p></div>"+
+    "<label>Lembur (opsional)</label><input type='text' id='eOvertime' value='"+((r.overtime||0)>0?fmtDuration(r.overtime):"")+"' placeholder='cth: 1:30 — kosongkan kalau tidak lembur' autocomplete='off'>"+
     "<label>Catatan</label><textarea id='eNotes'>"+esc(r.notes||"")+"</textarea>"+
     "<div class='modal-actions'>"+
     "<button class='btn btn-ghost' id='eCancel'>Batal</button>"+
@@ -1533,6 +1861,7 @@ function openEditModal(id){
   fillTimeSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM"));
   setTimeSelects(m.querySelector("#eInH"), m.querySelector("#eInM"), r.in||"");
   setTimeSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM"), r.out||"");
+  enhanceAllSelects(m);
   m.querySelectorAll("#eStatusRow .chip").forEach(function(c){
     c.onclick = function(){
       m.querySelectorAll("#eStatusRow .chip").forEach(function(x){ x.classList.remove("on"); });
@@ -1547,6 +1876,7 @@ function openEditModal(id){
       empId: r.empId, date: m.querySelector("#eDate").value, status: status,
       in: timeFromSelects(m.querySelector("#eInH"), m.querySelector("#eInM")),
       out: timeFromSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM")),
+      overtime: status==="Hadir" ? parseOvertime(m.querySelector("#eOvertime").value) : 0,
       notes: m.querySelector("#eNotes").value.trim()
     };
     const v = validateFormData(d, r.id);
@@ -1586,6 +1916,7 @@ function initRekapDefaults(){
   const now = new Date();
   document.getElementById("monthSel").value = String(now.getMonth());
   document.getElementById("yearSel").value = String(now.getFullYear());
+  cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
   document.getElementById("weekStart").value = rekapWeekStart;
   updateWeekLabel();
   const cf = document.getElementById("customFrom");
@@ -1702,7 +2033,7 @@ function computeRekap(){
   inRange.forEach(function(r){ recByKey.set(r.empId+"|"+r.date, r); });
   const rows = emps.map(function(e){
     const row = { emp: e, hadir: 0, terlambat: 0, izin: 0, sakit: 0, cuti: 0, alpa: 0,
-      totalMin: 0, overtimeMin: 0, days: {} };
+      days: {} };
     dates.forEach(function(d){
       const r = recByKey.get(e.id+"|"+d);
       if(r){
@@ -1711,8 +2042,6 @@ function computeRekap(){
         if(r.status==="Hadir"){
           row.hadir++;
           if(isLate(r)) row.terlambat++;
-          const dur = calcDuration(r); if(dur!=null) row.totalMin += dur;
-          row.overtimeMin += calcOvertime(r);
         } else if(r.status==="Izin") row.izin++;
         else if(r.status==="Sakit") row.sakit++;
         else if(r.status==="Cuti") row.cuti++;
@@ -1750,17 +2079,15 @@ function renderRekapPreview(){
   resultEl.classList.remove("hidden");
   document.getElementById("rekapPeriod").textContent = res.period.label+" • Dicetak: "+fmtDateID(todayISO());
   const body = document.getElementById("rekapBody");
-  let tH=0,tT=0,tI=0,tS=0,tC=0,tA=0,tMin=0,tOt=0;
+  let tH=0,tT=0,tI=0,tS=0,tC=0,tA=0;
   body.innerHTML = res.rows.map(function(r){
-    tH+=r.hadir; tT+=r.terlambat; tI+=r.izin; tS+=r.sakit; tC+=r.cuti; tA+=r.alpa; tMin+=r.totalMin; tOt+=r.overtimeMin;
+    tH+=r.hadir; tT+=r.terlambat; tI+=r.izin; tS+=r.sakit; tC+=r.cuti; tA+=r.alpa;
     return "<tr><td>"+esc(r.emp.name)+(r.emp.active?"":" <span class='badge Belum'>nonaktif</span>")+"</td>"+
       "<td class='num'>"+r.hadir+"</td><td class='num'>"+r.terlambat+"</td><td class='num'>"+r.izin+"</td>"+
-      "<td class='num'>"+r.sakit+"</td><td class='num'>"+r.cuti+"</td><td class='num'>"+r.alpa+"</td>"+
-      "<td class='num'>"+fmtDuration(r.totalMin)+"</td><td class='num'>"+fmtDuration(r.overtimeMin)+"</td></tr>";
+      "<td class='num'>"+r.sakit+"</td><td class='num'>"+r.cuti+"</td><td class='num'>"+r.alpa+"</td></tr>";
   }).join("") +
   "<tr class='total-row'><td>TOTAL</td><td class='num'>"+tH+"</td><td class='num'>"+tT+"</td><td class='num'>"+tI+"</td>"+
-  "<td class='num'>"+tS+"</td><td class='num'>"+tC+"</td><td class='num'>"+tA+"</td>"+
-  "<td class='num'>"+fmtDuration(tMin)+"</td><td class='num'>"+fmtDuration(tOt)+"</td></tr>";
+  "<td class='num'>"+tS+"</td><td class='num'>"+tC+"</td><td class='num'>"+tA+"</td></tr>";
   rekapCache = res;
   if(exportPeriodKey() !== lastExportPeriodKey){ onRekapPeriodChanged(); }
   document.getElementById("exportStatus").textContent = "";
@@ -1772,7 +2099,7 @@ function buildWaText(){
   let lines = ["*REKAP ABSENSI KARYAWAN*",
     (settings.company||"")+"", p.label, "Dicetak: "+fmtDateID(todayISO()), ""];
   rekapCache.rows.forEach(function(r){
-    lines.push("• "+r.emp.name+" — Hadir "+r.hadir+", Telat "+r.terlambat+", Izin "+r.izin+", Sakit "+r.sakit+", Cuti "+r.cuti+", Alpa "+r.alpa+", Jam "+fmtDuration(r.totalMin)+", Lembur "+fmtDuration(r.overtimeMin));
+    lines.push("• "+r.emp.name+" — Hadir "+r.hadir+", Telat "+r.terlambat+", Izin "+r.izin+", Sakit "+r.sakit+", Cuti "+r.cuti+", Alpa "+r.alpa);
   });
   return lines.join("\n");
 }
@@ -1788,8 +2115,7 @@ function renderPrintArea(){
     "<tr><th style='border:1px solid #999;padding:6px'>Nama</th><th style='border:1px solid #999;padding:6px'>Hadir</th>"+
     "<th style='border:1px solid #999;padding:6px'>Terlambat</th><th style='border:1px solid #999;padding:6px'>Izin</th>"+
     "<th style='border:1px solid #999;padding:6px'>Sakit</th><th style='border:1px solid #999;padding:6px'>Cuti</th>"+
-    "<th style='border:1px solid #999;padding:6px'>Alpa</th><th style='border:1px solid #999;padding:6px'>Total Jam</th>"+
-    "<th style='border:1px solid #999;padding:6px'>Lembur</th></tr>";
+    "<th style='border:1px solid #999;padding:6px'>Alpa</th></tr>";
   rekapCache.rows.forEach(function(r){
     html += "<tr><td style='border:1px solid #999;padding:6px'>"+esc(r.emp.name)+"</td>"+
       "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.hadir+"</td>"+
@@ -1797,9 +2123,7 @@ function renderPrintArea(){
       "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.izin+"</td>"+
       "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.sakit+"</td>"+
       "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.cuti+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.alpa+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+fmtDuration(r.totalMin)+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+fmtDuration(r.overtimeMin)+"</td></tr>";
+      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.alpa+"</td></tr>";
   });
   html += "</table></div>";
   area.innerHTML = html;
@@ -1990,7 +2314,7 @@ function buildRingkasanSheet(wb, res){
   styleTitleBlock(ws, 2, res.period.label);
   styleSectionHeader(ws, 6, 2, "RINGKASAN PER KARYAWAN");
   let r = 7;
-  const sumRefs = { hadir: [], terlambat: [], izin: [], sakit: [], cuti: [], alpa: [], totalMin: [], overtimeMin: [] };
+  const sumRefs = { hadir: [], terlambat: [], izin: [], sakit: [], cuti: [], alpa: [] };
   res.rows.forEach(function(row, idx){
     styleBlockName(ws, r, 2, row.emp.name + (row.emp.active ? "" : " (nonaktif)"), idx%2===1 ? "FDF5F8" : "FADBE7");
     r++;
@@ -2000,9 +2324,7 @@ function buildRingkasanSheet(wb, res){
       ["Izin", row.izin, "izin"],
       ["Sakit", row.sakit, "sakit"],
       ["Cuti", row.cuti, "cuti"],
-      ["Alpa", row.alpa, "alpa"],
-      ["Total Jam", excelDuration(row.totalMin), "totalMin", "[h]:mm"],
-      ["Lembur", excelDuration(row.overtimeMin), "overtimeMin", "[h]:mm"]
+      ["Alpa", row.alpa, "alpa"]
     ];
     vals.forEach(function(v){
       styleLabelValue(ws, r, v[0], v[1], { align: "center", numFmt: v[3] });
@@ -2016,7 +2338,7 @@ function buildRingkasanSheet(wb, res){
   r++;
   const totals = [
     ["Hadir", "hadir"], ["Terlambat", "terlambat"], ["Izin", "izin"], ["Sakit", "sakit"],
-    ["Cuti", "cuti"], ["Alpa", "alpa"], ["Total Jam", "totalMin", "[h]:mm"], ["Lembur", "overtimeMin", "[h]:mm"]
+    ["Cuti", "cuti"], ["Alpa", "alpa"]
   ];
   totals.forEach(function(t){
     const refs = sumRefs[t[1]];
@@ -2082,7 +2404,8 @@ function buildDetailSheet(wb, res){
     r++;
     styleLabelValue(ws, r, "Terlambat", isLate(rec) ? lateMinutes(rec)+" mnt" : (rec.status==="Hadir" ? "0 mnt" : "—"), { align: "center" });
     r++;
-    styleLabelValue(ws, r, "Lembur", excelDuration(calcOvertime(rec)), { align: "center", numFmt: "[h]:mm" });
+    // v3.3.7: Lembur MANUAL isi pemakai (bukan hitungan otomatis) — kosong = "—"
+    styleLabelValue(ws, r, "Lembur", (rec.overtime||0)>0 ? excelDuration(rec.overtime) : "—", { align: "center", numFmt: (rec.overtime||0)>0 ? "[h]:mm" : undefined });
     r++;
     const notes = rec.notes || "—";
     styleLabelValue(ws, r, "Catatan", notes, { height: notes.length>40 ? 36 : 20 });
@@ -2199,12 +2522,12 @@ let lastExportPeriodKey = null;
 
 function fmtDateFile(iso){
   const d = parseISO(iso); if(!d) return "";
-  return pad(d.getDate())+"-"+pad(d.getMonth()+1)+"-"+d.getFullYear();
+  return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear();
 }
 function autoExportFileName(){
   const p = getRekapPeriod();
   if(!p || !p.start || !p.end) return "Absen Admin";
-  return "Absen Admin - "+fmtDateFile(p.start)+" sampai "+fmtDateFile(p.end);
+  return "Absen Admin - "+fmtDateFile(p.start)+" - "+fmtDateFile(p.end);
 }
 function exportPeriodKey(){
   const p = getRekapPeriod();
@@ -2282,9 +2605,9 @@ function exportCsv(){
   if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data di periode ini."); return; }
   const lines = [];
   lines.push([settings.company||"", "REKAP ABSENSI KARYAWAN", res.period.label, "Dicetak: "+fmtDateID(todayISO())].map(csvEscape).join(","));
-  lines.push(["Nama","Hadir","Terlambat","Izin","Sakit","Cuti","Alpa","Total Jam","Lembur"].map(csvEscape).join(","));
+  lines.push(["Nama","Hadir","Terlambat","Izin","Sakit","Cuti","Alpa"].map(csvEscape).join(","));
   res.rows.forEach(function(r){
-    lines.push([r.emp.name, r.hadir, r.terlambat, r.izin, r.sakit, r.cuti, r.alpa, fmtDuration(r.totalMin), fmtDuration(r.overtimeMin)].map(csvEscape).join(","));
+    lines.push([r.emp.name, r.hadir, r.terlambat, r.izin, r.sakit, r.cuti, r.alpa].map(csvEscape).join(","));
   });
   const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const fname = currentExportFileName("csv");
@@ -2309,7 +2632,6 @@ function renderSettings(){
   document.getElementById("sCompany").value = settings.company || "";
   document.getElementById("sStdStart").value = stdStart();
   document.getElementById("sTolerance").value = settings.lateTolerance;
-  document.getElementById("sNormalHours").value = settings.normalHours;
   document.getElementById("sIgnoreSunday").checked = !!settings.ignoreSunday;
   document.getElementById("sIgnoreHoliday").checked = !!settings.ignoreHoliday;
   document.getElementById("sHolidays").value = (settings.holidays||[]).join("\n");
@@ -2328,8 +2650,6 @@ async function saveRules(){
   if(ss) settings.standardStart = ss;
   const tol = parseInt(document.getElementById("sTolerance").value, 10);
   if(!isNaN(tol) && tol>=0 && tol<=120) settings.lateTolerance = tol;
-  const nh = parseFloat(document.getElementById("sNormalHours").value);
-  if(!isNaN(nh) && nh>=1 && nh<=24) settings.normalHours = nh;
   settings.ignoreSunday = document.getElementById("sIgnoreSunday").checked;
   settings.ignoreHoliday = document.getElementById("sIgnoreHoliday").checked;
   settings.holidays = document.getElementById("sHolidays").value.split("\n")
@@ -2508,10 +2828,8 @@ function applyDecor(){
   const size = settings.decor.size || 100;
   const op = (settings.decor.opacity==null ? 85 : settings.decor.opacity) / 100;
   const bg = document.getElementById("decorBg");
-  const header = document.getElementById("headerDecor");
   const splashImg = document.getElementById("splashImg");
   bg.style.backgroundImage = ""; bg.style.opacity = "";
-  header.src = ""; header.classList.add("hidden");
   splashImg.src = ""; splashImg.classList.add("hidden");
   // Placeholder di area dekorasi pengaturan
   const ph = document.getElementById("decorPlaceholder");
@@ -2525,12 +2843,6 @@ function applyDecor(){
     bg.style.backgroundImage = "url('"+url+"')";
     bg.style.opacity = String(op);
     bg.style.backgroundSize = size+"% auto";
-  } else if(pos==="header"){
-    header.src = url;
-    header.classList.remove("hidden");
-    header.style.opacity = String(op);
-    header.style.height = (44*size/100)+"px";
-    header.style.width = (44*size/100)+"px";
   } else if(pos==="splash"){
     splashImg.src = url;
     splashImg.classList.remove("hidden");
@@ -2565,8 +2877,6 @@ function renderDollViews(){
   const ha = document.getElementById("headerAvatar");
   if(ha){
     ha.src = dollImgUrl();
-    // Kalau posisi dekorasi = header, gambar sudah tampil di #headerDecor — sembunyikan avatar ganda
-    ha.parentElement.classList.toggle("hidden", settings.decor.position==="header");
   }
   const hd = document.getElementById("heroDoll");
   if(hd) hd.src = dollImgUrl();
@@ -2619,9 +2929,10 @@ function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
 function renderDecorSettings(){
   renderPresetThemes();
   const d = settings.decor;
-  // Pengaman: posisi lama yang sudah dihapus ("corner") → kembalikan ke "header"
-  if(["header","background","splash","empty"].indexOf(d.position)<0) d.position = "header";
+  // Pengaman: posisi lama yang sudah dihapus ("header"/"corner") → kembalikan ke "background"
+  if(["background","splash","empty"].indexOf(d.position)<0) d.position = "background";
   document.getElementById("decorPos").value = d.position;
+  cselSync(document.getElementById("decorPos"));
   document.getElementById("decorSize").value = d.size;
   document.getElementById("decorSizeVal").textContent = d.size+"%";
   document.getElementById("decorOpacity").value = d.opacity;
@@ -2739,7 +3050,7 @@ async function resetDecor(){
   await idbClearImages();
   decorImages = [];
   decorSelectedId = null;
-  settings.decor = { position: "header", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null };
+  settings.decor = { position: "background", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null };
   saveSettings();
   renderDecorSettings();
   applyDecor();
@@ -2843,6 +3154,8 @@ function bindEvents(){
     document.getElementById(id).addEventListener("change", updateDurPreview);
   });
   document.getElementById("fDate").addEventListener("change", updateTimeFields);
+  document.getElementById("fEmp").addEventListener("change", updateFormModeUI);
+  document.getElementById("dashPulangCard").addEventListener("click", showBelumPulang);
   document.getElementById("btnSave").onclick = saveAttendance;
   document.getElementById("btnHeroAbsen").onclick = function(){
     document.getElementById("absenFormCard").scrollIntoView({behavior:"smooth", block:"start"});
@@ -2856,6 +3169,7 @@ function bindEvents(){
       (settings.depts||[]).map(function(d){ return "<option value='"+esc(d)+"'>"+esc(d)+"</option>"; }).join("")+"</select>"+
       "<div class='modal-actions'><button class='btn btn-ghost' id='qCancel'>Batal</button>"+
       "<button class='btn' id='qSave'>＋ Tambah</button></div>");
+    enhanceAllSelects(m);
     m.querySelector("#qCancel").onclick = closeModal;
     m.querySelector("#qSave").onclick = async function(){
       const e = await addEmployee(
@@ -2864,6 +3178,7 @@ function bindEvents(){
       if(e){
         closeModal();
         document.getElementById("fEmp").value = e.id;
+        cselSync(document.getElementById("fEmp"));
         toast("✅ Karyawan \""+e.name+"\" ditambahkan.");
       }
     };
@@ -2918,6 +3233,7 @@ function bindEvents(){
     const n = new Date();
     document.getElementById("monthSel").value = String(n.getMonth());
     document.getElementById("yearSel").value = String(n.getFullYear());
+    cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
     onRekapPeriodChanged();
   };
   document.getElementById("btnMonthLast").onclick = function(){
@@ -2925,6 +3241,7 @@ function bindEvents(){
     n.setMonth(n.getMonth()-1);
     document.getElementById("monthSel").value = String(n.getMonth());
     document.getElementById("yearSel").value = String(n.getFullYear());
+    cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
     onRekapPeriodChanged();
   };
   document.getElementById("btnPreview").onclick = renderRekapPreview;
@@ -2954,6 +3271,7 @@ function bindEvents(){
     if(e){
       document.getElementById("eName").value = "";
       document.getElementById("eDept").value = "";
+      cselSync(document.getElementById("eDept"));
       toast("✅ Karyawan \""+e.name+"\" ditambahkan.");
     }
   };
@@ -3062,7 +3380,7 @@ async function init(){
   // dan tidak ada gambar dekorasi lain. Pilihan eksplisit "Tanpa Dekorasi" (activeId "none") dihormati.
   if(settings.decor.activeId == null && !currentDecorImage()){
     settings.decor.activeId = "preset-tema-1";
-    settings.decor.position = "header";
+    settings.decor.position = "background";
     settings.decor.size = 100;
     settings.decor.opacity = 95;
     saveSettings();
@@ -3095,6 +3413,8 @@ async function init(){
   // Seed minggu rekap
   rekapWeekStart = mondayOf(todayISO());
   initRekapDefaults();
+  // v3.3.7: ganti semua <select> bawaan dengan dropdown kustom Barbie
+  enhanceAllSelects(document);
 }
 document.addEventListener("DOMContentLoaded", init);
 </script>
