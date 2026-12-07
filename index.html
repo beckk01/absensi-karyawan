@@ -669,7 +669,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.10 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.11 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -714,6 +714,7 @@ const STATUS_COLORS = {
 const STATUS_CODE = { Hadir: "H", Terlambat: "T", Izin: "I", Sakit: "S", Cuti: "C", Alpa: "A" };
 const HARI_ID = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const BULAN_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const BULAN_SINGKAT = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
 /* ---------- UTIL TANGGAL / WAKTU ---------- */
 function pad(n){ return String(n).padStart(2,"0"); }
@@ -773,6 +774,21 @@ function mondayOf(iso){
   const day = (d.getDay()+6)%7;
   d.setDate(d.getDate()-day);
   return todayISO(d);
+}
+/* v3.3.11: info minggu (Senin–Minggu) untuk nama sheet Detail mingguan.
+   Minggu yang berisi tanggal 1 = minggu ke-1; bulan diambil dari hari Minggu
+   minggu itu (minggu berisi tgl 1 masuk ke bulan tgl 1 tersebut). */
+function weekInfoOf(iso){
+  const mon = mondayOf(iso);
+  const sun = addDaysISO(mon, 6);
+  const sd = parseISO(sun);
+  const y = sd.getFullYear(), m = sd.getMonth();
+  const firstMon = mondayOf(y+"-"+pad(m+1)+"-01");
+  const weekNo = Math.round((parseISO(mon)-parseISO(firstMon))/86400000/7)+1;
+  return { key: y+"-"+pad(m+1)+"-W"+weekNo, weekNo: weekNo, monthIdx: m, monday: mon };
+}
+function sheetNameForWeek(wi){
+  return "Detail harian - Minggu Ke "+wi.weekNo+" "+BULAN_SINGKAT[wi.monthIdx];
 }
 function minutesOf(t){
   if(!t) return null;
@@ -2276,9 +2292,13 @@ function styleTitleBlock(ws, colCount, periodLabel){
     { text: "Periode: "+periodLabel, size: 11 },
     { text: "Dicetak: "+fmtDateID(todayISO()), size: 11 }
   ];
+  const totalW = totalColWidth(ws, colCount) || 40;
   rows.forEach(function(r, i){
     const row = ws.getRow(i+1);
-    row.height = i===0 ? 28 : (i===1 ? 24 : 20);
+    // v3.3.11: tinggi mengikuti bungkus teks — jangan terpotong
+    const baseH = i===0 ? 28 : (i===1 ? 24 : 20);
+    const lines = Math.max(1, Math.ceil(String(r.text).length / Math.max(10, totalW * 0.85)));
+    row.height = baseH * lines;
     ws.mergeCells("A"+(i+1)+":"+lastCol+(i+1));
     const c = row.getCell(1);
     c.value = r.text;
@@ -2390,56 +2410,10 @@ function styleLabelValue(ws, rowNum, label, value, opts){
   row.height = Math.max(row.height, 20 * Math.max(lLines, vLines));
   return row;
 }
-function buildRingkasanSheet(wb, res){
-  const ws = wb.addWorksheet("Ringkasan", {
-    properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 7 }]
-  });
-  // v3.3.8: SATU tabel bersih — Nama | Hadir | Terlambat | Alpa | Izin (tanpa grid berat)
-  ws.getColumn(1).width = 34;
-  for(let i=2;i<=5;i++) ws.getColumn(i).width = 14;
-  styleTitleBlock(ws, 5, res.period.label);
-  styleSectionHeader(ws, 6, 5, "RINGKASAN PER KARYAWAN");
-  // Header tabel (isi pink, teks putih tebal, tanpa border)
-  const hr = ws.getRow(7);
-  hr.height = 26;
-  ["Nama","Hadir","Terlambat","Alpa","Izin"].forEach(function(h, i){
-    const c = hr.getCell(i+1);
-    c.value = h;
-    c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
-    c.alignment = { horizontal: i===0 ? "left" : "center", vertical: "middle", wrapText: true };
-  });
-  let r = 8;
-  res.rows.forEach(function(row, idx){
-    const rowEl = ws.getRow(r);
-    rowEl.height = 22;
-    const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
-    const nc = rowEl.getCell(1);
-    nc.value = row.emp.name + (row.emp.active ? "" : " (nonaktif)");
-    nc.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-    nc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-    nc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
-    const vals = [row.hadir, row.terlambat, row.alpa, row.izin];
-    vals.forEach(function(v, i){
-      const c = rowEl.getCell(i+2);
-      c.value = v;
-      c.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-      c.alignment = { horizontal: "center", vertical: "middle" };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
-    });
-    r++;
-  });
-  // v3.3.10: TANPA baris TOTAL di Excel Ringkasan (Beck: hilangkan total di foto ringkasan)
-  setupSheetPrint(ws, 7, "E");
-  ws.pageSetup.orientation = "portrait";
-  return ws;
-}
 function buildDetailSheet(wb, res){
-  // v3.3.10: SATU TABEL PER HARI, berdampingan ke kanan.
-  // Tiap tabel: header tanggal (merge selebar tabel) + header kolom
-  // (Nama | Status | Bagian | Jam Masuk | Jam Pulang | Durasi | Terlambat | Lembur | Catatan)
-  // + satu baris per karyawan yang punya record di hari itu.
+  // v3.3.11: HANYA sheet Detail — satu sheet per minggu (Senin–Minggu).
+  // Tiap sheet: tabel harian berdampingan (Senin di kiri) + keterangan di bawah tabel.
+  // Sheet Ringkasan & Matriks DIHAPUS (Beck: cukup Detail Harian saja).
   const inRange = recordsInRange(res.period.start, res.period.end)
     .filter(function(r){
       const dept = document.getElementById("rekapDept").value;
@@ -2451,18 +2425,49 @@ function buildDetailSheet(wb, res){
       if(a.date!==b.date) return a.date.localeCompare(b.date);
       return (a.name||"").localeCompare(b.name||"");
     });
-  // Kelompokkan per tanggal — hanya hari yang punya minimal satu record
-  const byDate = new Map();
+  // Kelompokkan record per minggu — hanya minggu yang punya minimal satu record
+  const byWeek = new Map();
   inRange.forEach(function(rec){
-    if(!byDate.has(rec.date)) byDate.set(rec.date, []);
-    byDate.get(rec.date).push(rec);
+    const wi = weekInfoOf(rec.date);
+    if(!byWeek.has(wi.key)) byWeek.set(wi.key, { info: wi, byDate: new Map() });
+    const w = byWeek.get(wi.key);
+    if(!w.byDate.has(rec.date)) w.byDate.set(rec.date, []);
+    w.byDate.get(rec.date).push(rec);
   });
+  const weeks = Array.from(byWeek.values()).sort(function(a,b){ return a.info.monday.localeCompare(b.info.monday); });
+  // Nama sheet harus unik & <=31 karakter (batas Excel)
+  const usedNames = {};
+  const uniqueName = function(base){
+    let name = base.length > 31 ? base.slice(0, 31) : base;
+    if(!usedNames[name]){ usedNames[name] = true; return name; }
+    let n = 2, nm = name;
+    while(usedNames[nm]){ nm = (name+" ("+n+")").slice(0, 31); n++; }
+    usedNames[nm] = true;
+    return nm;
+  };
+  if(!weeks.length){
+    // Jaga-jaga: tidak ada record (exportXlsx sudah menolak) — tetap buat 1 sheet minggu ini
+    const wi = weekInfoOf(todayISO());
+    buildDetailWeekSheet(wb, res, { info: wi, byDate: new Map() }, uniqueName(sheetNameForWeek(wi)));
+    return;
+  }
+  weeks.forEach(function(w){
+    buildDetailWeekSheet(wb, res, w, uniqueName(sheetNameForWeek(w.info)));
+  });
+}
+function buildDetailWeekSheet(wb, res, week, sheetName){
+  // SATU TABEL PER HARI, berdampingan ke kanan (Senin di kiri).
+  // Tiap tabel: header tanggal (merge selebar tabel) + header kolom
+  // (Nama | Status | Bagian | Jam Masuk | Jam Pulang | Durasi | Terlambat | Lembur | Catatan)
+  // + satu baris per karyawan yang punya record di hari itu.
+  // Di bawah tabel: keterangan singkat (arti Status, format jam, Durasi, Terlambat, Lembur).
+  const byDate = week.byDate;
   const dates = Array.from(byDate.keys()).sort();
   const HEADERS = ["Nama","Status","Bagian","Jam Masuk","Jam Pulang","Durasi","Terlambat","Lembur","Catatan"];
   const TABLE_COLS = HEADERS.length; // 9
   const SEP = 1; // satu kolom kosong antar tabel
   const totalCols = dates.length ? (TABLE_COLS * dates.length + SEP * (dates.length - 1)) : TABLE_COLS;
-  const ws = wb.addWorksheet("Detail Harian", {
+  const ws = wb.addWorksheet(sheetName, {
     properties: { tabColor: { argb: "FFE58AA8" } },
     views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 8 }]
   });
@@ -2507,7 +2512,14 @@ function buildDetailSheet(wb, res){
     byDate.get(d).forEach(function(rec, idx){
       const r = FIRST_DATA + idx;
       const row = ws.getRow(r);
-      row.height = 22;
+      // v3.3.11: tinggi mengikuti sel yang membungkus (nama/bagian/catatan) — jangan terpotong
+      const wrapLines = function(txt, w){ return Math.max(1, Math.ceil(String(txt||"").length / Math.max(8, w * 0.9))); };
+      const maxLines = Math.max(
+        wrapLines(rec.name, 26),
+        wrapLines(rec.dept || "\u2014", 14),
+        wrapLines(rec.notes || "\u2014", 22)
+      );
+      row.height = 22 * maxLines;
       const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
       const st = displayStatus(rec);
       const dur = calcDuration(rec);
@@ -2534,104 +2546,28 @@ function buildDetailSheet(wb, res){
       });
     });
   });
-  setupSheetPrint(ws, HDR_ROW, ws.getColumn(totalCols).letter);
-  return ws;
-}
-function buildMatriksSheet(wb, res){
-  // v3.3.8: DIBALIK — nama karyawan jadi baris ke bawah, tanggal jadi kolom ke kanan.
-  // Tanpa grid berat: tanpa border sel, rapi dan simple.
-  const colCount = 1 + res.dates.length;
-  const ws = wb.addWorksheet("Matriks Kehadiran", {
-    properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 1, ySplit: 6 }]
-  });
-  ws.getColumn(1).width = 30;
-  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = 13;
-  styleTitleBlock(ws, colCount, res.period.label);
-  // Header: Nama + tanggal-tanggal (tanpa border)
-  const hr = ws.getRow(6);
-  hr.height = 26;
-  const nc = hr.getCell(1);
-  nc.value = "Nama";
-  nc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
-  nc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
-  nc.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-  res.dates.forEach(function(d, i){
-    const c = hr.getCell(i+2);
-    c.value = excelDate(d);
-    c.numFmt = "dd/mm/yyyy";
-    c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
-    c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-  });
-  let r = 7;
-  res.rows.forEach(function(emp, ei){
-    const row = ws.getRow(r);
-    row.height = 22;
-    const zebra = ei%2===1 ? "FDF5F8" : "FFFFFF";
-    const nameCell = row.getCell(1);
-    nameCell.value = emp.emp.name + (emp.emp.active ? "" : " (nonaktif)");
-    nameCell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-    nameCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-    nameCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
-    res.dates.forEach(function(d, di){
-      const cell = row.getCell(di+2);
-      const day = emp.days[d];
-      const weekend = isSunday(d) || isHoliday(d);
-      let fill = zebra;
-      if(weekend) fill = "EDEDED";
-      if(day && day.code && day.code!=="-"){
-        const sc = STATUS_COLORS[day.status] || STATUS_COLORS.Hadir;
-        fill = sc.fill;
-        cell.value = day.code;
-        cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF"+sc.text } };
-      } else {
-        cell.value = day && day.code === "-" ? "-" : "";
-        cell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-      }
-      cell.alignment = { horizontal: "center", vertical: "middle" };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+fill } };
-    });
-    r++;
-  });
-  // Legenda VERTIKAL di bawah tabel — satu kode per baris (tanpa border)
-  r++;
-  const legTitle = ws.getRow(r);
-  legTitle.getCell(1).value = "Keterangan kode:";
-  legTitle.getCell(1).font = { name: "Calibri", size: 11, bold: true };
-  r++;
-  const legend = [
-    ["H", "Hadir", "Hadir"],
-    ["T", "Terlambat", "Terlambat"],
-    ["I", "Izin", "Izin"],
-    ["S", "Sakit", "Sakit"],
-    ["C", "Cuti", "Cuti"],
-    ["A", "Alpa", "Alpa"],
-    ["-", "Libur / tidak ada data", null]
+  // Keterangan DI BAWAH tabel — di bawah tabel terpanjang, merge selebar tabel pertama
+  const maxRows = dates.length ? Math.max.apply(null, dates.map(function(d){ return byDate.get(d).length; })) : 0;
+  let lr = FIRST_DATA + maxRows + 1; // 1 baris kosong di bawah tabel
+  const legendLines = [
+    "Keterangan:",
+    "Status: Hadir / Terlambat / Izin / Sakit / Cuti / Alpa.",
+    "Jam format 24 jam (mis. 17:30 = 5 sore).",
+    "Durasi = Jam Pulang \u2212 Jam Masuk.",
+    "Terlambat = menit dari jam masuk standar.",
+    "Lembur diisi manual oleh pemakai."
   ];
-  legend.forEach(function(item){
-    const row = ws.getRow(r);
+  legendLines.forEach(function(txt, i){
+    const row = ws.getRow(lr);
     row.height = 20;
-    const codeCell = row.getCell(1);
-    codeCell.value = item[0];
-    codeCell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    if(item[2]){
-      const sc = STATUS_COLORS[item[2]];
-      codeCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+sc.fill } };
-      codeCell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF"+sc.text } };
-    } else {
-      codeCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEDEDED" } };
-      codeCell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-    }
-    const txtCell = row.getCell(2);
-    txtCell.value = item[1];
-    txtCell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
-    txtCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-    r++;
+    ws.mergeCells("A"+lr+":I"+lr);
+    const c = row.getCell(1);
+    c.value = txt;
+    c.font = { name: "Calibri", size: 11, bold: i===0, color: { argb: "FF3A2A32" } };
+    c.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    lr++;
   });
-  const lastCol = ws.getColumn(colCount).letter;
-  ws.autoFilter = { from: "A6", to: lastCol+"6" };
-  setupSheetPrint(ws, 6, lastCol);
+  setupSheetPrint(ws, HDR_ROW, ws.getColumn(totalCols).letter);
   return ws;
 }
 /* ---------- NAMA FILE EXPORT ---------- */
@@ -2696,9 +2632,7 @@ async function exportXlsx(){
     wb.subject = "Rekap Absensi Karyawan";
     wb.created = new Date();
     wb.modified = new Date();
-    buildRingkasanSheet(wb, res);
-    buildDetailSheet(wb, res);
-    buildMatriksSheet(wb, res);
+    buildDetailSheet(wb, res); // v3.3.11: hanya sheet Detail (satu per minggu)
     const buf = await wb.xlsx.writeBuffer();
     const fname = currentExportFileName("xlsx");
     downloadBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fname);
@@ -2948,7 +2882,8 @@ function applyDecor(){
   const bg = document.getElementById("decorBg");
   const splashImg = document.getElementById("splashImg");
   bg.style.backgroundImage = ""; bg.style.opacity = "";
-  splashImg.src = ""; splashImg.classList.add("hidden");
+  // v3.3.11: splash sudah dihapus dari DOM ~1,8 dtk setelah load (init) — jangan crash
+  if(splashImg){ splashImg.src = ""; splashImg.classList.add("hidden"); }
   // Placeholder di area dekorasi pengaturan
   const ph = document.getElementById("decorPlaceholder");
   if(ph) ph.innerHTML = img ? "" : PLACEHOLDER_SVG + '<p class="muted small center">Siluet bawaan. Upload gambar untuk menggantinya.</p>';
@@ -2962,9 +2897,7 @@ function applyDecor(){
     bg.style.opacity = String(op);
     bg.style.backgroundSize = size+"% auto";
   } else if(pos==="splash"){
-    splashImg.src = url;
-    splashImg.classList.remove("hidden");
-    splashImg.style.opacity = String(op);
+    if(splashImg){ splashImg.src = url; splashImg.classList.remove("hidden"); splashImg.style.opacity = String(op); }
   } else if(pos==="empty"){
     document.querySelectorAll(".empty-illustration").forEach(function(el){
       el.innerHTML = '<img src="'+url+'" style="max-width:180px;max-height:180px;object-fit:contain;opacity:'+op+'">';
