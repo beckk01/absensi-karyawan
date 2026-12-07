@@ -521,8 +521,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
         <div class="table-wrap">
           <table id="rekapTable">
             <thead><tr>
-              <th>Nama</th><th class="num">Hadir</th><th class="num">Terlambat</th><th class="num">Izin</th>
-              <th class="num">Sakit</th><th class="num">Cuti</th><th class="num">Alpa</th>
+              <th>Nama</th><th class="num">Hadir</th><th class="num">Terlambat</th><th class="num">Alpa</th><th class="num">Izin</th>
             </tr></thead>
             <tbody id="rekapBody"></tbody>
           </table>
@@ -654,7 +653,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.7 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.8 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -2079,15 +2078,15 @@ function renderRekapPreview(){
   resultEl.classList.remove("hidden");
   document.getElementById("rekapPeriod").textContent = res.period.label+" • Dicetak: "+fmtDateID(todayISO());
   const body = document.getElementById("rekapBody");
-  let tH=0,tT=0,tI=0,tS=0,tC=0,tA=0;
+  let tH=0,tT=0,tA=0,tI=0;
   body.innerHTML = res.rows.map(function(r){
-    tH+=r.hadir; tT+=r.terlambat; tI+=r.izin; tS+=r.sakit; tC+=r.cuti; tA+=r.alpa;
+    tH+=r.hadir; tT+=r.terlambat; tA+=r.alpa; tI+=r.izin;
     return "<tr><td>"+esc(r.emp.name)+(r.emp.active?"":" <span class='badge Belum'>nonaktif</span>")+"</td>"+
-      "<td class='num'>"+r.hadir+"</td><td class='num'>"+r.terlambat+"</td><td class='num'>"+r.izin+"</td>"+
-      "<td class='num'>"+r.sakit+"</td><td class='num'>"+r.cuti+"</td><td class='num'>"+r.alpa+"</td></tr>";
+      "<td class='num'>"+r.hadir+"</td><td class='num'>"+r.terlambat+"</td><td class='num'>"+r.alpa+"</td>"+
+      "<td class='num'>"+r.izin+"</td></tr>";
   }).join("") +
-  "<tr class='total-row'><td>TOTAL</td><td class='num'>"+tH+"</td><td class='num'>"+tT+"</td><td class='num'>"+tI+"</td>"+
-  "<td class='num'>"+tS+"</td><td class='num'>"+tC+"</td><td class='num'>"+tA+"</td></tr>";
+  "<tr class='total-row'><td>TOTAL</td><td class='num'>"+tH+"</td><td class='num'>"+tT+"</td><td class='num'>"+tA+"</td>"+
+  "<td class='num'>"+tI+"</td></tr>";
   rekapCache = res;
   if(exportPeriodKey() !== lastExportPeriodKey){ onRekapPeriodChanged(); }
   document.getElementById("exportStatus").textContent = "";
@@ -2099,7 +2098,7 @@ function buildWaText(){
   let lines = ["*REKAP ABSENSI KARYAWAN*",
     (settings.company||"")+"", p.label, "Dicetak: "+fmtDateID(todayISO()), ""];
   rekapCache.rows.forEach(function(r){
-    lines.push("• "+r.emp.name+" — Hadir "+r.hadir+", Telat "+r.terlambat+", Izin "+r.izin+", Sakit "+r.sakit+", Cuti "+r.cuti+", Alpa "+r.alpa);
+    lines.push("• "+r.emp.name+" — Hadir "+r.hadir+", Telat "+r.terlambat+", Alpa "+r.alpa+", Izin "+r.izin);
   });
   return lines.join("\n");
 }
@@ -2113,17 +2112,14 @@ function renderPrintArea(){
     "<p style='text-align:center;margin:0 0 12px'>"+esc(p.label)+" • Dicetak: "+fmtDateID(todayISO())+"</p>"+
     "<table style='width:100%;border-collapse:collapse;font-size:12px'>"+
     "<tr><th style='border:1px solid #999;padding:6px'>Nama</th><th style='border:1px solid #999;padding:6px'>Hadir</th>"+
-    "<th style='border:1px solid #999;padding:6px'>Terlambat</th><th style='border:1px solid #999;padding:6px'>Izin</th>"+
-    "<th style='border:1px solid #999;padding:6px'>Sakit</th><th style='border:1px solid #999;padding:6px'>Cuti</th>"+
-    "<th style='border:1px solid #999;padding:6px'>Alpa</th></tr>";
+    "<th style='border:1px solid #999;padding:6px'>Terlambat</th><th style='border:1px solid #999;padding:6px'>Alpa</th>"+
+    "<th style='border:1px solid #999;padding:6px'>Izin</th></tr>";
   rekapCache.rows.forEach(function(r){
     html += "<tr><td style='border:1px solid #999;padding:6px'>"+esc(r.emp.name)+"</td>"+
       "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.hadir+"</td>"+
       "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.terlambat+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.izin+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.sakit+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.cuti+"</td>"+
-      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.alpa+"</td></tr>";
+      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.alpa+"</td>"+
+      "<td style='border:1px solid #999;padding:6px;text-align:center'>"+r.izin+"</td></tr>";
   });
   html += "</table></div>";
   area.innerHTML = html;
@@ -2306,60 +2302,66 @@ function styleLabelValue(ws, rowNum, label, value, opts){
 function buildRingkasanSheet(wb, res){
   const ws = wb.addWorksheet("Ringkasan", {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 5 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 7 }]
   });
-  // v3.3.6: kolom dilebarkan (total 110 unit ≈ 90% lebar layar HP di Google Sheets; dulu 46 unit ≈ 40%)
-  ws.getColumn(1).width = 32;
-  ws.getColumn(2).width = 78;
-  styleTitleBlock(ws, 2, res.period.label);
-  styleSectionHeader(ws, 6, 2, "RINGKASAN PER KARYAWAN");
-  let r = 7;
-  const sumRefs = { hadir: [], terlambat: [], izin: [], sakit: [], cuti: [], alpa: [] };
+  // v3.3.8: SATU tabel bersih — Nama | Hadir | Terlambat | Alpa | Izin (tanpa grid berat)
+  ws.getColumn(1).width = 34;
+  for(let i=2;i<=5;i++) ws.getColumn(i).width = 14;
+  styleTitleBlock(ws, 5, res.period.label);
+  styleSectionHeader(ws, 6, 5, "RINGKASAN PER KARYAWAN");
+  // Header tabel (isi pink, teks putih tebal, tanpa border)
+  const hr = ws.getRow(7);
+  hr.height = 26;
+  ["Nama","Hadir","Terlambat","Alpa","Izin"].forEach(function(h, i){
+    const c = hr.getCell(i+1);
+    c.value = h;
+    c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
+    c.alignment = { horizontal: i===0 ? "left" : "center", vertical: "middle", wrapText: true };
+  });
+  let r = 8;
+  const sumRefs = { hadir: [], terlambat: [], alpa: [], izin: [] };
   res.rows.forEach(function(row, idx){
-    styleBlockName(ws, r, 2, row.emp.name + (row.emp.active ? "" : " (nonaktif)"), idx%2===1 ? "FDF5F8" : "FADBE7");
-    r++;
-    const vals = [
-      ["Hadir", row.hadir, "hadir"],
-      ["Terlambat", row.terlambat, "terlambat"],
-      ["Izin", row.izin, "izin"],
-      ["Sakit", row.sakit, "sakit"],
-      ["Cuti", row.cuti, "cuti"],
-      ["Alpa", row.alpa, "alpa"]
-    ];
-    vals.forEach(function(v){
-      styleLabelValue(ws, r, v[0], v[1], { align: "center", numFmt: v[3] });
-      sumRefs[v[2]].push("B"+r);
-      r++;
+    const rowEl = ws.getRow(r);
+    rowEl.height = 22;
+    const zebra = idx%2===1 ? "FDF5F8" : "FFFFFF";
+    const nc = rowEl.getCell(1);
+    nc.value = row.emp.name + (row.emp.active ? "" : " (nonaktif)");
+    nc.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
+    nc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    nc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
+    const vals = [row.hadir, row.terlambat, row.alpa, row.izin];
+    const keys = ["hadir","terlambat","alpa","izin"];
+    vals.forEach(function(v, i){
+      const c = rowEl.getCell(i+2);
+      c.value = v;
+      c.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
+      c.alignment = { horizontal: "center", vertical: "middle" };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
+      sumRefs[keys[i]].push(ws.getColumn(i+2).letter + r);
     });
-    r++; // baris kosong antar karyawan
-  });
-  // Blok TOTAL — rumus SUM merujuk ke nilai tiap karyawan
-  styleBlockName(ws, r, 2, "TOTAL", "FADBE7");
-  r++;
-  const totals = [
-    ["Hadir", "hadir"], ["Terlambat", "terlambat"], ["Izin", "izin"], ["Sakit", "sakit"],
-    ["Cuti", "cuti"], ["Alpa", "alpa"]
-  ];
-  totals.forEach(function(t){
-    const refs = sumRefs[t[1]];
-    const row = ws.getRow(r);
-    row.height = 20;
-    const lc = row.getCell(1);
-    lc.value = t[0];
-    lc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
-    lc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-    lc.border = THICK_TOP;
-    lc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
-    const vc = row.getCell(2);
-    vc.value = refs.length ? { formula: "SUM("+refs.join(",")+")" } : 0;
-    vc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
-    vc.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    vc.border = THICK_TOP;
-    vc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
-    if(t[2]) vc.numFmt = t[2];
     r++;
   });
-  setupSheetPrint(ws, 6, "B");
+  // Baris TOTAL — rumus SUM; pemisah hanya garis atas tipis (minimal, bukan grid)
+  const tr = ws.getRow(r);
+  tr.height = 22;
+  const topLine = { top: { style: "thin", color: { argb: "FFE58AA8" } } };
+  const tc = tr.getCell(1);
+  tc.value = "TOTAL";
+  tc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
+  tc.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+  tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
+  tc.border = topLine;
+  ["hadir","terlambat","alpa","izin"].forEach(function(k, i){
+    const refs = sumRefs[k];
+    const c = tr.getCell(i+2);
+    c.value = refs.length ? { formula: "SUM("+refs.join(",")+")" } : 0;
+    c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF3A2A32" } };
+    c.alignment = { horizontal: "center", vertical: "middle" };
+    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
+    c.border = topLine;
+  });
+  setupSheetPrint(ws, 7, "E");
   ws.pageSetup.orientation = "portrait";
   return ws;
 }
@@ -2418,44 +2420,44 @@ function buildDetailSheet(wb, res){
   return ws;
 }
 function buildMatriksSheet(wb, res){
-  // v3.3.5: DIBALIK — tanggal jadi baris ke bawah, karyawan jadi kolom (sempit, muat di HP)
-  // v3.3.6: kolom dilebarkan (total ≈ 110 unit ≈ 90% lebar layar HP; dulu 13+12 ≈ 40%)
-  const colCount = 1 + res.rows.length;
+  // v3.3.8: DIBALIK — nama karyawan jadi baris ke bawah, tanggal jadi kolom ke kanan.
+  // Tanpa grid berat: tanpa border sel, rapi dan simple.
+  const colCount = 1 + res.dates.length;
   const ws = wb.addWorksheet("Matriks Kehadiran", {
     properties: { tabColor: { argb: "FFE58AA8" } },
     views: [{ showGridLines: false, state: "frozen", xSplit: 1, ySplit: 6 }]
   });
-  ws.getColumn(1).width = 22;
-  const empW = Math.max(12, Math.min(29, Math.round(88 / Math.max(1, res.rows.length))));
-  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = empW;
+  ws.getColumn(1).width = 30;
+  for(let i=2;i<=colCount;i++) ws.getColumn(i).width = 13;
   styleTitleBlock(ws, colCount, res.period.label);
-  // Header: Tanggal + nama karyawan (tinggi cukup bila nama membungkus)
+  // Header: Nama + tanggal-tanggal (tanpa border)
   const hr = ws.getRow(6);
-  const headCells = ["Tanggal"].concat(res.rows.map(function(x){ return x.emp.name; }));
-  const hLines = Math.max.apply(null, headCells.map(function(h, i){
-    const w = i===0 ? 22 : empW;
-    return Math.max(1, Math.ceil(String(h).length / Math.max(8, w * 0.9)));
-  }));
-  hr.height = Math.max(24, 18 * hLines);
-  headCells.forEach(function(h, i){
-    const c = hr.getCell(i+1);
-    c.value = h;
+  hr.height = 26;
+  const nc = hr.getCell(1);
+  nc.value = "Nama";
+  nc.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+  nc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
+  nc.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+  res.dates.forEach(function(d, i){
+    const c = hr.getCell(i+2);
+    c.value = excelDate(d);
+    c.numFmt = "dd/mm/yyyy";
     c.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
     c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    c.border = THIN_BORDER;
   });
   let r = 7;
-  res.dates.forEach(function(d, di){
+  res.rows.forEach(function(emp, ei){
     const row = ws.getRow(r);
-    row.height = 20;
-    const zebra = di%2===1 ? "FDF5F8" : "FFFFFF";
-    const dc = row.getCell(1);
-    dc.value = excelDate(d);
-    dc.numFmt = "dd/mm/yyyy";
-    styleDataCell(dc, { align: "center", fill: zebra });
-    res.rows.forEach(function(emp, ei){
-      const cell = row.getCell(ei+2);
+    row.height = 22;
+    const zebra = ei%2===1 ? "FDF5F8" : "FFFFFF";
+    const nameCell = row.getCell(1);
+    nameCell.value = emp.emp.name + (emp.emp.active ? "" : " (nonaktif)");
+    nameCell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
+    nameCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    nameCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+zebra } };
+    res.dates.forEach(function(d, di){
+      const cell = row.getCell(di+2);
       const day = emp.days[d];
       const weekend = isSunday(d) || isHoliday(d);
       let fill = zebra;
@@ -2464,16 +2466,17 @@ function buildMatriksSheet(wb, res){
         const sc = STATUS_COLORS[day.status] || STATUS_COLORS.Hadir;
         fill = sc.fill;
         cell.value = day.code;
-        styleDataCell(cell, { align: "center", fill: fill });
         cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF"+sc.text } };
       } else {
         cell.value = day && day.code === "-" ? "-" : "";
-        styleDataCell(cell, { align: "center", fill: fill });
+        cell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
       }
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+fill } };
     });
     r++;
   });
-  // Legenda VERTIKAL di bawah tabel — satu kode per baris
+  // Legenda VERTIKAL di bawah tabel — satu kode per baris (tanpa border)
   r++;
   const legTitle = ws.getRow(r);
   legTitle.getCell(1).value = "Keterangan kode:";
@@ -2494,7 +2497,6 @@ function buildMatriksSheet(wb, res){
     const codeCell = row.getCell(1);
     codeCell.value = item[0];
     codeCell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    codeCell.border = THIN_BORDER;
     if(item[2]){
       const sc = STATUS_COLORS[item[2]];
       codeCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+sc.fill } };
@@ -2507,13 +2509,11 @@ function buildMatriksSheet(wb, res){
     txtCell.value = item[1];
     txtCell.font = { name: "Calibri", size: 11, color: { argb: "FF3A2A32" } };
     txtCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-    txtCell.border = THIN_BORDER;
     r++;
   });
   const lastCol = ws.getColumn(colCount).letter;
   ws.autoFilter = { from: "A6", to: lastCol+"6" };
   setupSheetPrint(ws, 6, lastCol);
-  ws.pageSetup.orientation = "portrait";
   return ws;
 }
 /* ---------- NAMA FILE EXPORT ---------- */
@@ -2605,9 +2605,9 @@ function exportCsv(){
   if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data di periode ini."); return; }
   const lines = [];
   lines.push([settings.company||"", "REKAP ABSENSI KARYAWAN", res.period.label, "Dicetak: "+fmtDateID(todayISO())].map(csvEscape).join(","));
-  lines.push(["Nama","Hadir","Terlambat","Izin","Sakit","Cuti","Alpa"].map(csvEscape).join(","));
+  lines.push(["Nama","Hadir","Terlambat","Alpa","Izin"].map(csvEscape).join(","));
   res.rows.forEach(function(r){
-    lines.push([r.emp.name, r.hadir, r.terlambat, r.izin, r.sakit, r.cuti, r.alpa].map(csvEscape).join(","));
+    lines.push([r.emp.name, r.hadir, r.terlambat, r.alpa, r.izin].map(csvEscape).join(","));
   });
   const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const fname = currentExportFileName("csv");
