@@ -211,6 +211,11 @@ tr.total-row td{font-weight:800; background:var(--pink-soft); border-top:2px sol
 .modal h2{margin-bottom:4px}
 .modal .modal-actions{display:flex; gap:10px; margin-top:18px}
 .modal .modal-actions .btn{margin-top:0}
+/* v3.3.14: panduan Rekap + tombol "?" */
+.guide-btn{border-radius:50%; width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0}
+.guide-step{display:flex; gap:12px; align-items:flex-start; background:var(--pink-pale); border-radius:12px; padding:12px}
+.guide-step>span{font-size:24px; line-height:1.2; flex-shrink:0}
+.guide-step b{font-size:15px}
 #toastWrap{position:fixed; left:14px; right:14px; top:78px; z-index:200; display:flex; flex-direction:column; gap:8px; align-items:center}
 .toast{background:#2B2026; color:#fff; padding:13px 18px; border-radius:12px; font-size:15px; font-weight:600;
   box-shadow:0 6px 20px rgba(0,0,0,.3); display:flex; gap:12px; align-items:center; max-width:520px;
@@ -423,10 +428,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <p class="small muted center" style="margin-top:10px">Data tersimpan di perangkat ini (offline).</p>
     </div>
 
-    <div class="card">
-      <h2>📋 Absen Hari Ini</h2>
-      <div id="todayList"></div>
-    </div>
   </section>
 
   <!-- ============ HALAMAN: RIWAYAT ============ -->
@@ -452,6 +453,10 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       </div>
       <p class="small muted" id="hCount" style="margin-top:12px"></p>
     </div>
+    <div class="card">
+      <h2>📋 Absen Hari Ini</h2>
+      <div id="todayList"></div>
+    </div>
     <div id="historyList"></div>
     <div id="historyEmpty" class="card empty hidden">
       <div class="empty-illustration"></div>
@@ -465,19 +470,36 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
   <!-- ============ HALAMAN: REKAP ============ -->
   <section class="page" id="page-rekap">
     <div class="card">
-      <h2>📊 Rekap Absensi</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h2 style="margin:0">📊 Rekap Absensi</h2>
+        <button type="button" class="mini-btn guide-btn" id="btnRekapGuide" title="Panduan Rekap" aria-label="Panduan Rekap">❓</button>
+      </div>
       <div class="cute-divider">♡ 🎀 ♡</div>
       <div class="tabs" id="periodTabs">
+        <button type="button" data-tab="harian">Harian</button>
         <button type="button" class="on" data-tab="mingguan">Mingguan</button>
         <button type="button" data-tab="bulanan">Bulanan</button>
         <button type="button" data-tab="custom">Custom</button>
+      </div>
+
+      <div id="tab-harian" class="hidden">
+        <label>Hari</label>
+        <div class="row">
+          <button class="mini-btn" id="dayPrev" type="button">‹ Kemarin</button>
+          <select id="daySel" aria-label="Pilih hari"></select>
+          <button class="mini-btn" id="dayNext" type="button">Besok ›</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-secondary" id="btnDayToday" style="margin-top:0">Hari ini</button>
+        </div>
+        <p class="small muted" id="dayLabel" style="margin-top:10px"></p>
       </div>
 
       <div id="tab-mingguan">
         <label>Minggu (Senin – Minggu)</label>
         <div class="row">
           <button class="mini-btn" id="weekPrev" type="button">‹ Minggu lalu</button>
-          <input type="date" id="weekStart" style="text-align:center">
+          <select id="weekSel" aria-label="Pilih minggu"></select>
           <button class="mini-btn" id="weekNext" type="button">Minggu depan ›</button>
         </div>
         <div class="row" style="margin-top:10px">
@@ -507,12 +529,12 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div id="tab-custom" class="hidden">
         <div class="row">
           <div>
-            <label for="customFrom">Dari tanggal</label>
-            <input type="date" id="customFrom">
+            <label for="customFromSel">Dari tanggal</label>
+            <select id="customFromSel"></select>
           </div>
           <div>
-            <label for="customTo">Sampai tanggal</label>
-            <input type="date" id="customTo">
+            <label for="customToSel">Sampai tanggal</label>
+            <select id="customToSel"></select>
           </div>
         </div>
         <p class="small muted">Boleh lintas bulan dan lintas tahun.</p>
@@ -669,7 +691,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.13 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.14 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -789,6 +811,25 @@ function weekInfoOf(iso){
 }
 function sheetNameForWeek(wi){
   return "Detail harian - Minggu Ke "+wi.weekNo+" "+BULAN_SINGKAT[wi.monthIdx];
+}
+/* v3.3.14: label tanggal untuk dropdown Rekap + nama sheet harian (<=31 karakter) */
+function fmtDateLong(iso){
+  const d = parseISO(iso); if(!d) return "-";
+  return HARI_ID[d.getDay()]+", "+pad(d.getDate())+" "+BULAN_ID[d.getMonth()]+" "+d.getFullYear();
+}
+function fmtDayOption(iso){
+  const d = parseISO(iso); if(!d) return "-";
+  return HARI_ID[d.getDay()]+", "+pad(d.getDate())+" "+BULAN_SINGKAT[d.getMonth()]+" "+d.getFullYear();
+}
+function fmtWeekOption(mon){
+  const sun = addDaysISO(mon, 6);
+  const a = parseISO(mon), b = parseISO(sun);
+  if(!a || !b) return "-";
+  return "Senin, "+pad(a.getDate())+" "+BULAN_SINGKAT[a.getMonth()]+" – Min, "+pad(b.getDate())+" "+BULAN_SINGKAT[b.getMonth()]+" "+b.getFullYear();
+}
+function sheetNameForDay(iso){
+  const d = parseISO(iso); if(!d) return "Detail harian";
+  return "Detail harian - "+pad(d.getDate())+" "+BULAN_SINGKAT[d.getMonth()]+" "+d.getFullYear();
 }
 function minutesOf(t){
   if(!t) return null;
@@ -1301,8 +1342,8 @@ function showPage(name){
   });
   window.scrollTo({ top: 0 });
   if(name==="absen") fillEmployeeSelect(document.getElementById("fEmpSearch").value);
-  if(name==="riwayat") renderHistory();
-  if(name==="rekap") initRekapDefaults();
+  if(name==="riwayat"){ renderHistory(); renderTodayList(); }
+  if(name==="rekap"){ initRekapDefaults(); maybeShowRekapGuide(); }
   if(name==="pengaturan") renderSettings();
 }
 
@@ -2008,7 +2049,58 @@ function openEditModal(id){
 /* ---------- REKAP ---------- */
 let rekapTab = "mingguan";
 let rekapWeekStart = mondayOf(todayISO());
+let rekapDay = todayISO(); // hari yang dipilih di tab Harian (v3.3.14)
 let rekapSelectedEmps = null; // null = semua
+let customDateOptsBuilt = false; // opsi tanggal Custom dibangun sekali per sesi
+
+/* v3.3.14: isi ulang opsi <select> tanggal lalu set nilai & sinkronkan tombol kustom */
+function fillSelectOptions(sel, items, value){
+  sel.innerHTML = "";
+  items.forEach(function(it){
+    const o = document.createElement("option");
+    o.value = it.value; o.textContent = it.text;
+    sel.appendChild(o);
+  });
+  if(value!=null) sel.value = value;
+  cselSync(sel);
+}
+function buildWeekOptions(){
+  const sel = document.getElementById("weekSel");
+  const items = [];
+  for(let w=-25; w<=4; w++){
+    const mon = addDaysISO(rekapWeekStart, w*7);
+    items.push({ value: mon, text: fmtWeekOption(mon) });
+  }
+  fillSelectOptions(sel, items, rekapWeekStart);
+}
+function buildDayOptions(){
+  const sel = document.getElementById("daySel");
+  const items = [];
+  for(let d=-30; d<=7; d++){
+    const iso = addDaysISO(rekapDay, d);
+    items.push({ value: iso, text: fmtDayOption(iso) });
+  }
+  fillSelectOptions(sel, items, rekapDay);
+}
+function buildCustomDateOptions(){
+  // Sekali saja per sesi: 120 hari ke belakang s/d 30 hari ke depan
+  const from = document.getElementById("customFromSel");
+  const to = document.getElementById("customToSel");
+  const items = [];
+  for(let d=-120; d<=30; d++){
+    const iso = addDaysISO(todayISO(), d);
+    items.push({ value: iso, text: fmtDayOption(iso) });
+  }
+  const keepFrom = from.value, keepTo = to.value;
+  fillSelectOptions(from, items, keepFrom || mondayOf(todayISO()));
+  fillSelectOptions(to, items, keepTo || todayISO());
+  customDateOptsBuilt = true;
+}
+function updateDayLabel(){
+  const d = document.getElementById("daySel").value || rekapDay;
+  document.getElementById("dayLabel").textContent = "Periode: "+fmtDateLong(d);
+  onRekapPeriodChanged();
+}
 
 function initRekapDefaults(){
   // Isi pilihan bulan/tahun sekali
@@ -2031,25 +2123,28 @@ function initRekapDefaults(){
   document.getElementById("monthSel").value = String(now.getMonth());
   document.getElementById("yearSel").value = String(now.getFullYear());
   cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
-  document.getElementById("weekStart").value = rekapWeekStart;
+  buildWeekOptions();
+  buildDayOptions();
+  if(!customDateOptsBuilt) buildCustomDateOptions();
   updateWeekLabel();
-  const cf = document.getElementById("customFrom");
-  const ct = document.getElementById("customTo");
-  if(!cf.value) cf.value = mondayOf(todayISO());
-  if(!ct.value) ct.value = todayISO();
+  updateDayLabel();
   renderRekapEmpChips();
   renderDeptFilter();
 }
 function updateWeekLabel(){
-  const s = document.getElementById("weekStart").value || rekapWeekStart;
+  const s = document.getElementById("weekSel").value || rekapWeekStart;
   const e = addDaysISO(s, 6);
   document.getElementById("weekLabel").textContent =
     "Periode: Senin "+fmtDateID(s)+" s/d Minggu "+fmtDateID(e);
   onRekapPeriodChanged();
 }
 function getRekapPeriod(){
+  if(rekapTab==="harian"){
+    const d = document.getElementById("daySel").value || rekapDay;
+    return { start: d, end: d, label: "Harian "+fmtDateID(d) };
+  }
   if(rekapTab==="mingguan"){
-    const s = document.getElementById("weekStart").value || rekapWeekStart;
+    const s = document.getElementById("weekSel").value || rekapWeekStart;
     return { start: s, end: addDaysISO(s, 6),
       label: "Mingguan "+fmtDateID(s)+" s/d "+fmtDateID(addDaysISO(s,6)) };
   }
@@ -2062,8 +2157,8 @@ function getRekapPeriod(){
     return { start: start, end: end,
       label: "Bulanan "+BULAN_ID[m]+" "+y+" ("+fmtDateID(start)+" s/d "+fmtDateID(end)+")" };
   }
-  const from = document.getElementById("customFrom").value;
-  const to = document.getElementById("customTo").value;
+  const from = document.getElementById("customFromSel").value;
+  const to = document.getElementById("customToSel").value;
   return { start: from, end: to,
     label: "Custom "+fmtDateID(from)+" s/d "+fmtDateID(to) };
 }
@@ -2077,6 +2172,30 @@ function dateListInRange(from, to){
     guard++;
   }
   return out;
+}
+/* ---------- PANDUAN REKAP (v3.3.14: tampil 1x saat pertama buka Rekap) ---------- */
+function showRekapGuide(){
+  const m = showModal(
+    "<div style='text-align:center'>"+
+    "<div style='font-size:40px;line-height:1'>🎀</div>"+
+    "<h2 style='margin:8px 0 4px'>Cara Pakai Rekap</h2>"+
+    "<p class='muted' style='margin-top:0'>Rekap &amp; export Excel cuma 4 langkah:</p>"+
+    "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
+    "<div class='guide-step'><span>📅</span><div><b>1. Pilih periode</b><br><span class='muted small'>Harian, Mingguan, Bulanan, atau Custom (dari tanggal – sampai tanggal).</span></div></div>"+
+    "<div class='guide-step'><span>👩‍💼</span><div><b>2. Pilih karyawan</b><br><span class='muted small'>“Semua karyawan”, atau ketuk “Pilih beberapa nama…” lalu centang namanya.</span></div></div>"+
+    "<div class='guide-step'><span>👁️</span><div><b>3. Ketuk Tampilkan Rekap</b><br><span class='muted small'>Lihat ringkasan Hadir, Terlambat, Alpa &amp; Izin.</span></div></div>"+
+    "<div class='guide-step'><span>📗</span><div><b>4. Export Excel</b><br><span class='muted small'>File berisi cuma nama yang dipilih tadi.</span></div></div>"+
+    "</div>"+
+    "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
+    "</div>");
+  m.querySelector("#guideOk").onclick = function(){ closeModal(); };
+}
+function maybeShowRekapGuide(){
+  let seen = null;
+  try{ seen = localStorage.getItem("rekapGuideSeen"); }catch(e){}
+  if(seen) return;
+  try{ localStorage.setItem("rekapGuideSeen", "1"); }catch(e){}
+  showRekapGuide();
 }
 function renderRekapEmpChips(){
   const wrap = document.getElementById("rekapEmpChips");
@@ -2451,14 +2570,17 @@ function buildDetailSheet(wb, res){
     usedNames[nm] = true;
     return nm;
   };
+  const singleDay = res.period.start && res.period.start===res.period.end;
   if(!weeks.length){
-    // Jaga-jaga: tidak ada record (exportXlsx sudah menolak) — tetap buat 1 sheet minggu ini
+    // Jaga-jaga: tidak ada record (exportXlsx sudah menolak) — tetap buat 1 sheet
     const wi = weekInfoOf(todayISO());
-    buildDetailWeekSheet(wb, res, { info: wi, byDate: new Map() }, uniqueName(sheetNameForWeek(wi)));
+    buildDetailWeekSheet(wb, res, { info: wi, byDate: new Map() },
+      uniqueName(singleDay ? sheetNameForDay(res.period.start) : sheetNameForWeek(wi)));
     return;
   }
   weeks.forEach(function(w){
-    buildDetailWeekSheet(wb, res, w, uniqueName(sheetNameForWeek(w.info)));
+    buildDetailWeekSheet(wb, res, w,
+      uniqueName(singleDay ? sheetNameForDay(res.period.start) : sheetNameForWeek(w.info)));
   });
 }
 function buildDetailWeekSheet(wb, res, week, sheetName){
@@ -2578,6 +2700,7 @@ function fmtDateFile(iso){
 function autoExportFileName(){
   const p = getRekapPeriod();
   if(!p || !p.start || !p.end) return "Absen Admin";
+  if(p.start===p.end) return "Absen Admin - "+fmtDateFile(p.start); // Harian: 1 tanggal saja
   return "Absen Admin - "+fmtDateFile(p.start)+" - "+fmtDateFile(p.end);
 }
 function exportPeriodKey(){
@@ -3250,6 +3373,7 @@ function bindEvents(){
       document.querySelectorAll("#periodTabs button").forEach(function(x){ x.classList.remove("on"); });
       b.classList.add("on");
       rekapTab = b.dataset.tab;
+      document.getElementById("tab-harian").classList.toggle("hidden", rekapTab!=="harian");
       document.getElementById("tab-mingguan").classList.toggle("hidden", rekapTab!=="mingguan");
       document.getElementById("tab-bulanan").classList.toggle("hidden", rekapTab!=="bulanan");
       document.getElementById("tab-custom").classList.toggle("hidden", rekapTab!=="custom");
@@ -3258,28 +3382,49 @@ function bindEvents(){
   });
   document.getElementById("weekPrev").onclick = function(){
     rekapWeekStart = addDaysISO(rekapWeekStart, -7);
-    document.getElementById("weekStart").value = rekapWeekStart;
+    buildWeekOptions();
     updateWeekLabel();
   };
   document.getElementById("weekNext").onclick = function(){
     rekapWeekStart = addDaysISO(rekapWeekStart, 7);
-    document.getElementById("weekStart").value = rekapWeekStart;
+    buildWeekOptions();
     updateWeekLabel();
   };
-  document.getElementById("weekStart").addEventListener("change", function(e){
+  document.getElementById("weekSel").addEventListener("change", function(e){
     rekapWeekStart = mondayOf(e.target.value || todayISO());
-    e.target.value = rekapWeekStart;
+    buildWeekOptions();
     updateWeekLabel();
   });
   document.getElementById("btnWeekThis").onclick = function(){
     rekapWeekStart = mondayOf(todayISO());
-    document.getElementById("weekStart").value = rekapWeekStart;
+    buildWeekOptions();
     updateWeekLabel();
   };
   document.getElementById("btnWeekLast").onclick = function(){
     rekapWeekStart = mondayOf(addDaysISO(todayISO(), -7));
-    document.getElementById("weekStart").value = rekapWeekStart;
+    buildWeekOptions();
     updateWeekLabel();
+  };
+  // Tab Harian (v3.3.14) — pilih satu hari
+  document.getElementById("dayPrev").onclick = function(){
+    rekapDay = addDaysISO(rekapDay, -1);
+    buildDayOptions();
+    updateDayLabel();
+  };
+  document.getElementById("dayNext").onclick = function(){
+    rekapDay = addDaysISO(rekapDay, 1);
+    buildDayOptions();
+    updateDayLabel();
+  };
+  document.getElementById("daySel").addEventListener("change", function(e){
+    rekapDay = e.target.value || todayISO();
+    buildDayOptions();
+    updateDayLabel();
+  });
+  document.getElementById("btnDayToday").onclick = function(){
+    rekapDay = todayISO();
+    buildDayOptions();
+    updateDayLabel();
   };
   document.getElementById("btnMonthThis").onclick = function(){
     const n = new Date();
@@ -3300,8 +3445,9 @@ function bindEvents(){
   document.getElementById("exportFileName").addEventListener("input", function(){ exportFileNameManual = true; });
   document.getElementById("monthSel").addEventListener("change", onRekapPeriodChanged);
   document.getElementById("yearSel").addEventListener("change", onRekapPeriodChanged);
-  document.getElementById("customFrom").addEventListener("change", onRekapPeriodChanged);
-  document.getElementById("customTo").addEventListener("change", onRekapPeriodChanged);
+  document.getElementById("customFromSel").addEventListener("change", onRekapPeriodChanged);
+  document.getElementById("customToSel").addEventListener("change", onRekapPeriodChanged);
+  document.getElementById("btnRekapGuide").onclick = function(){ showRekapGuide(); };
   document.getElementById("btnExportXlsx").onclick = exportXlsx;
   document.getElementById("btnExportCsv").onclick = exportCsv;
   document.getElementById("btnExportPdf").onclick = exportPdf;
