@@ -371,7 +371,10 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
     </div>
 
     <div class="card" id="absenFormCard" style="margin-top:14px">
-      <h2>📝 Absen Baru</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h2 style="margin:0">📝 Absen Baru</h2>
+        <button type="button" class="mini-btn guide-btn" id="btnAbsenGuide" title="Panduan Absen" aria-label="Panduan Absen">❓</button>
+      </div>
       <div class="cute-divider">♡ 🎀 ♡</div>
       <div id="formModeBadge" class="mode-badge">📝 Absen Baru</div>
       <label for="fEmp">Nama karyawan</label>
@@ -433,7 +436,10 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
   <!-- ============ HALAMAN: RIWAYAT ============ -->
   <section class="page" id="page-riwayat">
     <div class="card">
-      <h2>📚 Riwayat Absensi</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h2 style="margin:0">📚 Riwayat Absensi</h2>
+        <button type="button" class="mini-btn guide-btn" id="btnRiwayatGuide" title="Panduan Riwayat" aria-label="Panduan Riwayat">❓</button>
+      </div>
       <div class="cute-divider">♡ 🎀 ♡</div>
       <label for="hName">Cari nama</label>
       <div class="search-box"><input type="text" id="hName" placeholder="Ketik nama karyawan…"></div>
@@ -452,10 +458,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
         <button class="btn btn-ghost" id="btnHReset" style="margin-top:0">Reset</button>
       </div>
       <p class="small muted" id="hCount" style="margin-top:12px"></p>
-    </div>
-    <div class="card">
-      <h2>📋 Absen Hari Ini</h2>
-      <div id="todayList"></div>
     </div>
     <div id="historyList"></div>
     <div id="historyEmpty" class="card empty hidden">
@@ -588,7 +590,10 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
   <!-- ============ HALAMAN: PENGATURAN ============ -->
   <section class="page" id="page-pengaturan">
     <div class="card">
-      <h2>🏭 Perusahaan</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h2 style="margin:0">🏭 Perusahaan</h2>
+        <button type="button" class="mini-btn guide-btn" id="btnPengaturanGuide" title="Panduan Pengaturan" aria-label="Panduan Pengaturan">❓</button>
+      </div>
       <div class="cute-divider">♡ 🎀 ♡</div>
       <div class="profile-card">
         <img id="companyAvatar" class="doll-avatar xl" alt="Tema perusahaan">
@@ -691,7 +696,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.14 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.15 • Data tersimpan lokal di perangkat ini.</p>
     </div>
   </section>
 </main>
@@ -1341,10 +1346,10 @@ function showPage(name){
     b.classList.toggle("on", b.dataset.page===name);
   });
   window.scrollTo({ top: 0 });
-  if(name==="absen") fillEmployeeSelect(document.getElementById("fEmpSearch").value);
-  if(name==="riwayat"){ renderHistory(); renderTodayList(); }
+  if(name==="absen"){ fillEmployeeSelect(document.getElementById("fEmpSearch").value); maybeShowAbsenGuide(); }
+  if(name==="riwayat"){ renderHistory(); maybeShowRiwayatGuide(); }
   if(name==="rekap"){ initRekapDefaults(); maybeShowRekapGuide(); }
-  if(name==="pengaturan") renderSettings();
+  if(name==="pengaturan"){ renderSettings(); maybeShowPengaturanGuide(); }
 }
 
 /* ---------- FORM ABSEN ---------- */
@@ -1592,7 +1597,6 @@ async function saveAttendance(){
 }
 function afterDataChange(){
   renderDashboard();
-  renderTodayList();
   if(currentPage==="riwayat") renderHistory();
   if(currentPage==="pengaturan") renderEmpList();
 }
@@ -1701,29 +1705,6 @@ function showBelumPulang(){
     el.onclick = function(){ openAbsenFor(el.dataset.emp); };
   });
 }
-function renderTodayList(){
-  const t = todayISO();
-  const list = recordsForDate(t).slice().sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
-  const wrap = document.getElementById("todayList");
-  if(list.length===0){
-    wrap.innerHTML = '<p class="muted center" style="padding:12px 0">Belum ada absen hari ini.</p>';
-    return;
-  }
-  wrap.innerHTML = list.map(function(r){
-    const st = displayStatus(r);
-    const dur = calcDuration(r);
-    return '<div class="list-item"><div class="top"><div><div class="name">'+esc(r.name)+'</div>'+
-      '<div class="meta">'+esc(r.dept||"-")+' • '+esc(dayNameID(r.date))+'</div></div>'+
-      '<span class="badge '+st+'">'+st+'</span></div>'+
-      '<div class="times">'+(r.in? fmtTime(r.in)+" – "+(r.out?fmtTime(r.out):"—") : "Tanpa jam")+
-      (dur!=null ? ' • Durasi '+fmtDuration(dur) : '')+
-      ((r.overtime||0)>0 ? ' • Lembur '+fmtDuration(r.overtime) : '')+
-      (isLate(r) ? ' • ⏰ Telat '+lateMinutes(r)+' mnt' : '')+'</div>'+
-      (r.notes? '<div class="meta">📝 '+esc(r.notes)+'</div>' : '')+
-      '</div>';
-  }).join("");
-}
-
 /* ---------- MANAJEMEN KARYAWAN ---------- */
 function renderEmpList(){
   const wrap = document.getElementById("empList");
@@ -1784,7 +1765,6 @@ async function deleteEmployee(id){
   renderEmpList();
   renderDeptFilter();
   renderDashboard();
-  renderTodayList();
   if(currentPage==="riwayat") renderHistory();
   if(currentPage==="rekap"){
     renderRekapEmpChips(); renderRekapEmpList();
@@ -1805,7 +1785,6 @@ function setEmployeeActive(id, active){
   renderEmpList();
   renderDeptFilter();
   renderDashboard();
-  renderTodayList();
   if(currentPage==="rekap"){ renderRekapEmpChips(); renderRekapEmpList(); }
   toast(active ? "✅ "+e.name+" diaktifkan lagi." : "⏸️ "+e.name+" dinonaktifkan — tidak muncul di pilihan.");
 }
@@ -1892,7 +1871,7 @@ async function renameDeptPrompt(oldName){
     saveSettings(); saveEmployees(); saveRecords();
     closeModal();
     renderDeptList(); renderDeptFilter(); renderEmpList(); fillEmployeeSelect("");
-    renderDashboard(); renderTodayList();
+    renderDashboard();
     if(currentPage==="riwayat") renderHistory();
     if(currentPage==="rekap") renderRekapPreview();
     toast("✅ Bagian \""+oldName+"\" diubah jadi \""+nn+"\".");
@@ -2196,6 +2175,76 @@ function maybeShowRekapGuide(){
   if(seen) return;
   try{ localStorage.setItem("rekapGuideSeen", "1"); }catch(e){}
   showRekapGuide();
+}
+/* ---------- PANDUAN ABSEN / RIWAYAT / PENGATURAN (v3.3.15: tampil 1x saat pertama buka halaman) ---------- */
+function showAbsenGuide(){
+  const m = showModal(
+    "<div style='text-align:center'>"+
+    "<div style='font-size:40px;line-height:1'>🎀</div>"+
+    "<h2 style='margin:8px 0 4px'>Cara Absen</h2>"+
+    "<p class='muted' style='margin-top:0'>Absen masuk &amp; pulang cuma 4 langkah:</p>"+
+    "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
+    "<div class='guide-step'><span>🔍</span><div><b>1. Cari nama karyawan</b><br><span class='muted small'>Ketik namanya, pilih dari daftar. Belum ada? Ketuk “＋ Tambah Karyawan Baru”.</span></div></div>"+
+    "<div class='guide-step'><span>🕐</span><div><b>2. Isi jam masuk saat masuk</b><br><span class='muted small'>Ketuk “Sekarang” untuk jam saat ini. Jam pulang diisi nanti saat pulang.</span></div></div>"+
+    "<div class='guide-step'><span>🏷️</span><div><b>3. Pilih status</b><br><span class='muted small'>Hadir, Izin, Sakit, Cuti, atau Alpa. Lembur (opsional) isi sendiri, contoh 1:30.</span></div></div>"+
+    "<div class='guide-step'><span>💾</span><div><b>4. Ketuk Simpan Absen</b><br><span class='muted small'>Data tersimpan di HP ini, tetap bisa dipakai offline.</span></div></div>"+
+    "</div>"+
+    "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
+    "</div>");
+  m.querySelector("#guideOk").onclick = function(){ closeModal(); };
+}
+function maybeShowAbsenGuide(){
+  let seen = null;
+  try{ seen = localStorage.getItem("absenGuideSeen"); }catch(e){}
+  if(seen) return;
+  try{ localStorage.setItem("absenGuideSeen", "1"); }catch(e){}
+  showAbsenGuide();
+}
+function showRiwayatGuide(){
+  const m = showModal(
+    "<div style='text-align:center'>"+
+    "<div style='font-size:40px;line-height:1'>🎀</div>"+
+    "<h2 style='margin:8px 0 4px'>Cara Pakai Riwayat</h2>"+
+    "<p class='muted' style='margin-top:0'>Lihat &amp; betulkan absen lama:</p>"+
+    "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
+    "<div class='guide-step'><span>🔍</span><div><b>1. Cari nama atau tanggal</b><br><span class='muted small'>Ketik nama, atau isi Dari–Sampai tanggal, lalu ketuk Tampilkan.</span></div></div>"+
+    "<div class='guide-step'><span>📋</span><div><b>2. Daftar sudah termasuk hari ini</b><br><span class='muted small'>Absen hari ini langsung muncul di daftar bawah.</span></div></div>"+
+    "<div class='guide-step'><span>✏️</span><div><b>3. Edit atau hapus</b><br><span class='muted small'>Ketuk Edit untuk betulkan catatan, Hapus untuk buang yang salah.</span></div></div>"+
+    "<div class='guide-step'><span>↩️</span><div><b>4. Reset untuk lihat semua</b><br><span class='muted small'>Ketuk Reset untuk kembali ke semua catatan.</span></div></div>"+
+    "</div>"+
+    "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
+    "</div>");
+  m.querySelector("#guideOk").onclick = function(){ closeModal(); };
+}
+function maybeShowRiwayatGuide(){
+  let seen = null;
+  try{ seen = localStorage.getItem("riwayatGuideSeen"); }catch(e){}
+  if(seen) return;
+  try{ localStorage.setItem("riwayatGuideSeen", "1"); }catch(e){}
+  showRiwayatGuide();
+}
+function showPengaturanGuide(){
+  const m = showModal(
+    "<div style='text-align:center'>"+
+    "<div style='font-size:40px;line-height:1'>🎀</div>"+
+    "<h2 style='margin:8px 0 4px'>Cara Pakai Pengaturan</h2>"+
+    "<p class='muted' style='margin-top:0'>Atur karyawan, tema &amp; data:</p>"+
+    "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
+    "<div class='guide-step'><span>👥</span><div><b>1. Tambah karyawan &amp; bagian</b><br><span class='muted small'>Isi nama, pilih bagian, ketuk Tambah. Karyawan bisa dinonaktifkan, bagian bisa diubah namanya.</span></div></div>"+
+    "<div class='guide-step'><span>🎨</span><div><b>2. Ganti tema</b><br><span class='muted small'>Pilih tema doll (Manis, Baddie, Pita…) atau upload gambar sendiri di Dekorasi.</span></div></div>"+
+    "<div class='guide-step'><span>💾</span><div><b>3. Backup data</b><br><span class='muted small'>Ketuk Backup Data (JSON) untuk simpan cadangan; Restore untuk kembalikan.</span></div></div>"+
+    "<div class='guide-step'><span>🔐</span><div><b>4. PIN Admin (opsional)</b><br><span class='muted small'>Atur PIN supaya tidak sembarang orang mengubah data.</span></div></div>"+
+    "</div>"+
+    "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
+    "</div>");
+  m.querySelector("#guideOk").onclick = function(){ closeModal(); };
+}
+function maybeShowPengaturanGuide(){
+  let seen = null;
+  try{ seen = localStorage.getItem("pengaturanGuideSeen"); }catch(e){}
+  if(seen) return;
+  try{ localStorage.setItem("pengaturanGuideSeen", "1"); }catch(e){}
+  showPengaturanGuide();
 }
 function renderRekapEmpChips(){
   const wrap = document.getElementById("rekapEmpChips");
@@ -2870,7 +2919,7 @@ async function doRestore(file){
   saveEmployees(); saveRecords(); saveSettings();
   applyTheme();
   fillEmployeeSelect("");
-  renderDashboard(); renderTodayList(); renderSettings(); renderDeptFilter();
+  renderDashboard(); renderSettings(); renderDeptFilter();
   toast("✅ Restore selesai: "+employees.length+" karyawan, "+records.length+" absen.");
 }
 async function resetAll(){
@@ -2888,7 +2937,7 @@ async function resetAll(){
   decorImages = []; decorSelectedId = null;
   applyTheme();
   fillEmployeeSelect("");
-  renderDashboard(); renderTodayList(); renderSettings(); renderDeptFilter();
+  renderDashboard(); renderSettings(); renderDeptFilter();
   applyDecor();
   toast("🗑️ Semua data dihapus.");
 }
@@ -2901,7 +2950,7 @@ function clearSample(){
   saveEmployees(); saveRecords();
   if(employees.length===0 && records.length===0) clearBackup();
   fillEmployeeSelect("");
-  renderDashboard(); renderTodayList(); renderSettings(); renderDeptFilter();
+  renderDashboard(); renderSettings(); renderDeptFilter();
   toast("✅ Data contoh dihapus ("+nE+" karyawan, "+nR+" absen).");
 }
 
@@ -3448,6 +3497,9 @@ function bindEvents(){
   document.getElementById("customFromSel").addEventListener("change", onRekapPeriodChanged);
   document.getElementById("customToSel").addEventListener("change", onRekapPeriodChanged);
   document.getElementById("btnRekapGuide").onclick = function(){ showRekapGuide(); };
+  document.getElementById("btnAbsenGuide").onclick = function(){ showAbsenGuide(); };
+  document.getElementById("btnRiwayatGuide").onclick = function(){ showRiwayatGuide(); };
+  document.getElementById("btnPengaturanGuide").onclick = function(){ showPengaturanGuide(); };
   document.getElementById("btnExportXlsx").onclick = exportXlsx;
   document.getElementById("btnExportCsv").onclick = exportCsv;
   document.getElementById("btnExportPdf").onclick = exportPdf;
@@ -3568,7 +3620,6 @@ async function init(){
   fillEmployeeSelect("");
   updateTimeFields();
   renderDashboard();
-  renderTodayList();
   renderDeptFilter();
   bindEvents();
   setupPWA();
@@ -3608,6 +3659,8 @@ async function init(){
     if(sText) sText.classList.add("splash-loading-pill");
   }
   setTimeout(function(){ sp.classList.add("hidden-splash"); setTimeout(function(){ sp.remove(); }, 600); }, 1200);
+  // v3.3.15: panduan Absen tampil 1x saat pertama buka app (setelah splash hilang)
+  setTimeout(function(){ maybeShowAbsenGuide(); }, 2000);
   // Seed minggu rekap
   rekapWeekStart = mondayOf(todayISO());
   initRekapDefaults();
