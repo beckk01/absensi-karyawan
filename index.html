@@ -86,11 +86,9 @@ textarea{resize:vertical; min-height:64px}
 .time-stack{display:flex; flex-direction:column}
 .time-stack>*{min-width:0}
 /* v3.3.6: pemilih jam = dropdown Jam (00-23, berlabel pagi/sore) + Menit (00-59) — ganti input time analog */
+/* v3.3.17: jam/menit DIKETIK manual (angka saja) — dua kotak kecil + ":" + tombol "Sekarang" */
 .time-pick{display:flex; gap:6px; align-items:center}
-.time-pick select{flex:1; min-width:0; font-size:16px; padding:12px 6px}
-/* v3.3.9: tombol dropdown jam lebih ringkas supaya label "6 Pagi" tampil penuh */
-.time-pick .csel-btn{padding:12px 8px; font-size:15px; gap:6px}
-.time-pick .csel-btn .csel-chev{font-size:12px}
+.time-num{flex:1; min-width:0; text-align:center; font-size:17px; font-weight:700; padding:12px 6px}
 .time-sep{font-weight:700; font-size:18px; color:var(--muted)}
 label.upload-btn{display:block; text-align:center; cursor:pointer}
 .btn{display:block; width:100%; padding:14px; border:none; border-radius:14px; font-size:16px; font-weight:700;
@@ -133,6 +131,56 @@ select.employee-select{padding:13px 14px; font-size:16px}
 .csel-opt.sel{background:var(--pink-soft); color:var(--pink-dark); font-weight:800}
 .csel-opt:active{background:var(--pink-pale)}
 .csel-opt .csel-check{color:var(--pink-dark); font-weight:800; flex-shrink:0}
+/* v3.3.17: kalender pemilih tanggal — Harian 1 klik, Custom 2 klik (rentang).
+   v3.3.18: dipakai SEMUA field tanggal (Absen, Riwayat, Edit, Rekap), bukan cuma Rekap.
+   v3.3.20: klik tanggal HANYA memilih sementara (pending) — kalender tetap
+   terbuka; Selesai yang menerapkan, Ulangi kembali ke nilai awal saat dibuka.
+   Bottom sheet di HP, kartu tengah di layar lebar. Gaya pink sama seperti aplikasi.
+   v3.3.19: perbaikan bawah tertutup (AKAR MASALAH — jangan diulang):
+   #calOverlay dulu ada DI DALAM <main class="container">, sedangkan
+   .container{position:relative; z-index:2} membentuk stacking context
+   sendiri. z-index:300 overlay hanya berlaku DI DALAM context itu, jadi
+   seluruh <main> (termasuk kalender) tetap kalah terhadap .bottom-nav
+   (z-index:50, saudara <main>). Nav yang fixed + background buram menutupi
+   ±65px bawah kartu — persis strip pink footer di foto Beckk. max-height
+   92dvh + sticky footer v3.3.18 tidak bisa menolong karena kartu memang
+   DIGAMBAR DI BAWAH nav, bukan di atasnya.
+   Perbaikan v3.3.19 (berlapis, semuanya diterapkan):
+   (a) #calOverlay PINDAH keluar <main> jadi anak langsung <body>
+       (di bawah <nav>), jadi z-index overlay benar-benar di atas nav;
+   (b) overlay z-index:400 (di atas nav 50, modal 100, toast 200, splash 300);
+   (c) saat kalender terbuka, body.cal-open MENYEMBUNYIKAN .bottom-nav
+       (tambah di openCalendar, hapus di closeCalendar — SEMUA jalur tutup
+       lewat closeCalendar: Selesai, klik luar overlay; v3.3.20: klik tanggal
+       tidak lagi menutup kalender);
+   (d) padding-bottom overlay = tinggi nav (±76px) + safe-area, jadi
+       kalaupun nav masih tampil, kartu tidak pernah jatuh di belakangnya;
+   (e) .cal-card max-height:calc(100dvh - 132px) — tidak pernah lebih tinggi
+       dari ruang di atas nav; (f) .cal-foot tetap sticky bottom:0. */
+.date-field{flex:1; min-width:0; justify-content:center; white-space:normal; line-height:1.3}
+.cal-overlay{position:fixed; inset:0; z-index:400; background:rgba(58,42,50,.45); display:flex; align-items:flex-end; justify-content:center; padding:0 0 calc(76px + env(safe-area-inset-bottom))}
+.cal-card{background:var(--card); border-radius:18px 18px 0 0; width:100%; max-width:420px; max-height:calc(100vh - 132px); max-height:min(calc(100dvh - 132px),640px); max-height:min(calc(100svh - 132px),640px); overflow-y:auto; overscroll-behavior:contain; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 30px rgba(0,0,0,.25); animation:fadeIn .15s ease; display:flex; flex-direction:column}
+/* v3.3.19: saat kalender terbuka, navigasi bawah disembunyikan supaya tidak
+   ada apa pun yang bisa menutupi tombol footer kalender; dikembalikan saat
+   kalender ditutup (lihat closeCalendar). */
+body.cal-open .bottom-nav{display:none !important}
+body.cal-open{padding-bottom:24px}
+.cal-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0}
+.cal-title{font-size:17px; font-weight:800; color:var(--pink-dark)}
+.cal-weekdays{display:grid; grid-template-columns:repeat(7,1fr); margin-top:12px; text-align:center; font-size:12px; font-weight:700; color:var(--muted); flex-shrink:0}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:6px; flex-shrink:0}
+.cal-day{border:none; background:transparent; color:var(--text); font-size:15px; font-weight:600; aspect-ratio:1; border-radius:12px; cursor:pointer; padding:0}
+.cal-day:active{background:var(--pink-pale)}
+.cal-day.is-today{box-shadow:inset 0 0 0 2px var(--pink)}
+.cal-day.is-selected{background:var(--pink); color:#fff; font-weight:800}
+.cal-day.is-in-range{background:var(--pink-soft); color:var(--pink-dark); border-radius:6px}
+.cal-day.is-start,.cal-day.is-end{background:var(--pink); color:#fff; font-weight:800}
+.cal-foot{display:flex; gap:10px; margin-top:14px; position:sticky; bottom:0; background:var(--card); padding-top:10px; flex-shrink:0}
+.cal-foot .btn{flex:1}
+@media (min-width:520px){
+  .cal-overlay{align-items:center; padding:20px}
+  .cal-card{border-radius:18px}
+}
 .mode-badge{display:inline-block; padding:7px 14px; border-radius:999px; background:var(--pink-soft);
   color:var(--pink-dark); font-size:14px; font-weight:700; margin:2px 0 6px}
 
@@ -382,10 +430,11 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <select id="fEmp" class="employee-select" style="margin-top:8px"></select>
       <button class="btn btn-secondary btn-small" id="btnQuickAdd" style="margin-top:10px">＋ Tambah Karyawan Baru</button>
 
-      <label for="fDate">Tanggal</label>
-      <input type="date" id="fDate">
+      <label>Tanggal</label>
+      <button type="button" class="btn btn-secondary date-field" id="fDateBtn" style="margin-top:0">📅 Pilih tanggal…</button>
+      <input type="hidden" id="fDate">
 
-      <label>Status kehadiran</label>
+      <label id="fStatusLabel">Status kehadiran</label>
       <div class="chip-row" id="fStatusRow">
         <button type="button" class="chip on" data-status="Hadir">Hadir</button>
         <button type="button" class="chip" data-status="Izin">Izin</button>
@@ -400,35 +449,35 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
           <div id="rowIn">
             <label for="fInH">Jam masuk</label>
             <div class="time-pick">
-              <select id="fInH" aria-label="Jam masuk (jam)"></select>
+              <input type="text" id="fInH" class="time-num" inputmode="numeric" maxlength="2" placeholder="07" aria-label="Jam masuk (jam)" autocomplete="off">
               <span class="time-sep">:</span>
-              <select id="fInM" aria-label="Jam masuk (menit)"></select>
+              <input type="text" id="fInM" class="time-num" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Jam masuk (menit)" autocomplete="off">
               <button type="button" class="btn-now" data-target="fIn">Sekarang</button>
             </div>
           </div>
           <div id="rowOut">
             <label for="fOutH">Jam pulang</label>
             <div class="time-pick">
-              <select id="fOutH" aria-label="Jam pulang (jam)"></select>
+              <input type="text" id="fOutH" class="time-num" inputmode="numeric" maxlength="2" placeholder="17" aria-label="Jam pulang (jam)" autocomplete="off">
               <span class="time-sep">:</span>
-              <select id="fOutM" aria-label="Jam pulang (menit)"></select>
+              <input type="text" id="fOutM" class="time-num" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Jam pulang (menit)" autocomplete="off">
               <button type="button" class="btn-now" data-target="fOut">Sekarang</button>
             </div>
           </div>
         </div>
-        <p class="small muted" style="margin-top:6px">🕐 Pilih 6 Sore untuk pulang sore, 6 Pagi untuk masuk pagi.</p>
+        <p class="small muted" style="margin-top:6px">Contoh: masuk 07:00, pulang 17:00.</p>
         <div style="margin-top:10px">
           <label for="fOvertime">Lembur (opsional)</label>
-          <input type="text" id="fOvertime" placeholder="cth: 1:30 (1 jam 30 mnt) — kosongkan kalau tidak lembur" autocomplete="off">
+          <input type="text" id="fOvertime" placeholder="Contoh: 1:30" autocomplete="off">
         </div>
         <div class="small muted" id="durPreview" style="margin-top:8px"></div>
       </div>
 
       <label for="fNotes">Catatan (opsional)</label>
-      <textarea id="fNotes" placeholder="Contoh: lembur sampai 21:00, pulang cepat izin…"></textarea>
+      <textarea id="fNotes" placeholder="Contoh: pulang cepat izin"></textarea>
 
       <button class="btn" id="btnSave">💾 Simpan Absen</button>
-      <p class="small muted center" style="margin-top:10px">Data tersimpan di perangkat ini (offline).</p>
+      <p class="small muted center" style="margin-top:10px">Tersimpan offline.</p>
     </div>
 
   </section>
@@ -445,12 +494,14 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div class="search-box"><input type="text" id="hName" placeholder="Ketik nama karyawan…"></div>
       <div class="row">
         <div>
-          <label for="hFrom">Dari tanggal</label>
-          <input type="date" id="hFrom">
+          <label>Dari tanggal</label>
+          <button type="button" class="btn btn-secondary date-field" id="hFromBtn" style="margin-top:0">Dari: pilih tanggal…</button>
+          <input type="hidden" id="hFrom">
         </div>
         <div>
-          <label for="hTo">Sampai tanggal</label>
-          <input type="date" id="hTo">
+          <label>Sampai tanggal</label>
+          <button type="button" class="btn btn-secondary date-field" id="hToBtn" style="margin-top:0">Sampai: pilih tanggal…</button>
+          <input type="hidden" id="hTo">
         </div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -459,12 +510,18 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       </div>
       <p class="small muted" id="hCount" style="margin-top:12px"></p>
     </div>
+    <div class="card" id="todayCard" style="margin-top:14px">
+      <h2 style="margin:0">🟢 Absen Hari Ini</h2>
+      <div class="cute-divider">♡ 🎀 ♡</div>
+      <p class="small muted" id="todayCardDate" style="margin-top:0"></p>
+      <div id="todayCardBody"></div>
+    </div>
     <div id="historyList"></div>
     <div id="historyEmpty" class="card empty hidden">
       <div class="empty-illustration"></div>
       <div class="emoji">📭</div>
       <h3>Belum ada data absensi</h3>
-      <p>Belum ada absen yang cocok dengan filter ini.<br>Coba ubah tanggal atau tambahkan absen baru.</p>
+      <p>Tidak ada absen yang cocok.<br>Coba ubah tanggal atau tambah absen.</p>
       <button class="btn btn-small" id="btnEmptyGoAbsen">＋ Buat Absen</button>
     </div>
   </section>
@@ -478,17 +535,15 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       </div>
       <div class="cute-divider">♡ 🎀 ♡</div>
       <div class="tabs" id="periodTabs">
-        <button type="button" data-tab="harian">Harian</button>
-        <button type="button" class="on" data-tab="mingguan">Mingguan</button>
-        <button type="button" data-tab="bulanan">Bulanan</button>
+        <button type="button" class="on" data-tab="harian">Harian</button>
         <button type="button" data-tab="custom">Custom</button>
       </div>
 
-      <div id="tab-harian" class="hidden">
+      <div id="tab-harian">
         <label>Hari</label>
         <div class="row">
           <button class="mini-btn" id="dayPrev" type="button">‹ Kemarin</button>
-          <select id="daySel" aria-label="Pilih hari"></select>
+          <button class="btn btn-secondary date-field" id="dayFieldBtn" type="button" style="margin-top:0">Pilih tanggal…</button>
           <button class="mini-btn" id="dayNext" type="button">Besok ›</button>
         </div>
         <div class="row" style="margin-top:10px">
@@ -497,49 +552,14 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
         <p class="small muted" id="dayLabel" style="margin-top:10px"></p>
       </div>
 
-      <div id="tab-mingguan">
-        <label>Minggu (Senin – Minggu)</label>
-        <div class="row">
-          <button class="mini-btn" id="weekPrev" type="button">‹ Minggu lalu</button>
-          <select id="weekSel" aria-label="Pilih minggu"></select>
-          <button class="mini-btn" id="weekNext" type="button">Minggu depan ›</button>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn btn-secondary" id="btnWeekThis" style="margin-top:0">Minggu ini</button>
-          <button class="btn btn-secondary" id="btnWeekLast" style="margin-top:0">Minggu lalu</button>
-        </div>
-        <p class="small muted" id="weekLabel" style="margin-top:10px"></p>
-      </div>
-
-      <div id="tab-bulanan" class="hidden">
-        <div class="row">
-          <div>
-            <label for="monthSel">Bulan</label>
-            <select id="monthSel"></select>
-          </div>
-          <div>
-            <label for="yearSel">Tahun</label>
-            <select id="yearSel"></select>
-          </div>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn btn-secondary" id="btnMonthThis" style="margin-top:0">Bulan ini</button>
-          <button class="btn btn-secondary" id="btnMonthLast" style="margin-top:0">Bulan lalu</button>
-        </div>
-      </div>
-
       <div id="tab-custom" class="hidden">
+        <label>Rentang tanggal</label>
         <div class="row">
-          <div>
-            <label for="customFromSel">Dari tanggal</label>
-            <select id="customFromSel"></select>
-          </div>
-          <div>
-            <label for="customToSel">Sampai tanggal</label>
-            <select id="customToSel"></select>
-          </div>
+          <button class="btn btn-secondary date-field" id="customFromBtn" type="button" style="margin-top:0">Dari: pilih tanggal…</button>
+          <button class="btn btn-secondary date-field" id="customToBtn" type="button" style="margin-top:0">Sampai: pilih tanggal…</button>
         </div>
-        <p class="small muted">Boleh lintas bulan dan lintas tahun.</p>
+        <p class="small muted" id="customLabel" style="margin-top:10px"></p>
+        <p class="small muted">Klik 1 = mulai, klik 2 = sampai. Bisa lintas bulan/tahun.</p>
       </div>
 
       <label for="rekapDept">Bagian / departemen</label>
@@ -570,7 +590,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <div class="card">
         <h3>⬇️ Export &amp; Bagikan</h3>
         <label for="exportFileName">Nama file</label>
-        <input type="text" id="exportFileName" autocomplete="off" spellcheck="false" placeholder="Absen Admin - DD.MM.YYYY - DD.MM.YYYY">
+        <input type="text" id="exportFileName" autocomplete="off" spellcheck="false" placeholder="Absen Admin Desember">
         <p class="small muted">Otomatis ikut periode. Bisa diubah.</p>
         <button class="btn" id="btnExportXlsx">📗 Export Excel (.xlsx)</button>
         <button class="btn btn-secondary" id="btnExportCsv">📄 Export CSV</button>
@@ -607,7 +627,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 
     <div class="card">
       <h2>👥 Daftar Karyawan</h2>
-      <p class="muted small">Karyawan yang dihapus tetap ada di riwayat lama.</p>
+      <p class="muted small">Karyawan terhapus tetap ada di riwayat.</p>
       <label for="eName">Nama karyawan</label>
       <input type="text" id="eName" placeholder="Nama lengkap">
       <label for="eDept">Bagian / departemen</label>
@@ -618,7 +638,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
 
     <div class="card">
       <h2>🏭 Daftar Bagian</h2>
-      <p class="muted small">Bagian dipakai di formulir karyawan &amp; filter Rekap. Ubah nama memperbarui semua karyawan &amp; absen lama.</p>
+      <p class="muted small">Dipakai di formulir &amp; filter Rekap. Ganti nama memperbarui semua data lama.</p>
       <label for="dName">Nama bagian baru</label>
       <div class="input-group">
         <input type="text" id="dName" placeholder="Contoh: Packing">
@@ -637,16 +657,16 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
         <label class="switch"><input type="checkbox" id="sIgnoreSunday"><span class="slider"></span></label></div>
       <div class="switch-row"><div><b>Abaikan hari libur</b><br><span class="muted small">Tanggal libur bukan Alpa</span></div>
         <label class="switch"><input type="checkbox" id="sIgnoreHoliday"><span class="slider"></span></label></div>
-      <label for="sHolidays">Tanggal libur (yyyy-mm-dd, satu per baris)</label>
+      <label for="sHolidays">Tanggal libur (satu per baris)</label>
       <textarea id="sHolidays" placeholder="2026-12-25&#10;2027-01-01"></textarea>
       <button class="btn" id="btnSaveRules">💾 Simpan Aturan</button>
     </div>
 
     <div class="card">
       <h2>🎨 Dekorasi Gambar</h2>
-      <p class="muted small">Upload gambar sendiri (PNG transparan lebih bagus). Tersimpan di perangkat.</p>
+      <p class="muted small">Upload gambar sendiri (PNG transparan bagus).</p>
       <h3 class="sect-title" style="margin-top:6px">💗 Tema Bawaan</h3>
-      <p class="muted small">Pilih tema — langsung terpasang. Posisi & ukuran bisa diubah di bawah.</p>
+      <p class="muted small">Pilih tema — langsung terpasang.</p>
       <div id="presetThemeGrid" class="preset-grid"></div>
       <div id="decorPlaceholder"></div>
       <label>Upload gambar (bisa beberapa)</label>
@@ -654,16 +674,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <label for="decorUpload" class="btn btn-secondary upload-btn">📷 Pilih Gambar</label>
       <p class="small muted" id="decorUploadStatus" style="margin-top:8px">Belum ada file dipilih.</p>
       <div id="decorThumbs" class="chip-row" style="margin-top:10px"></div>
-      <label for="decorPos">Posisi gambar</label>
-      <select id="decorPos">
-        <option value="background">Latar belakang halaman</option>
-        <option value="splash">Layar pembuka (splash)</option>
-        <option value="empty">Halaman kosong</option>
-      </select>
-      <label for="decorSize">Ukuran: <span id="decorSizeVal">100%</span></label>
-      <input type="range" id="decorSize" min="40" max="200" step="10" value="100">
-      <label for="decorOpacity">Transparansi: <span id="decorOpacityVal">85%</span></label>
-      <input type="range" id="decorOpacity" min="10" max="100" step="5" value="85">
       <div class="switch-row"><div><b>Rotasi otomatis</b><br><span class="muted small">Ganti gambar otomatis</span></div>
         <label class="switch"><input type="checkbox" id="decorRotate"><span class="slider"></span></label></div>
       <label for="decorInterval">Interval rotasi (detik)</label>
@@ -672,15 +682,6 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
         <button class="btn btn-secondary" id="btnDecorDelete" style="margin-top:0">🗑️ Hapus Gambar Terpilih</button>
         <button class="btn btn-ghost" id="btnDecorReset" style="margin-top:0">Reset ke Bawaan</button>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>🔐 PIN Admin (opsional)</h2>
-      <p class="muted small" id="pinStatus">PIN belum diatur. Semua aksi terbuka.</p>
-      <label for="pinNew">PIN baru (4–6 digit)</label>
-      <input type="password" id="pinNew" inputmode="numeric" maxlength="6" placeholder="Contoh: 1234">
-      <button class="btn" id="btnSetPin">🔒 Atur / Ubah PIN</button>
-      <button class="btn btn-ghost" id="btnClearPin">Hapus PIN</button>
     </div>
 
     <div class="card">
@@ -696,7 +697,7 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
       <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       <button class="btn btn-danger" id="btnResetAll">⚠️ Hapus Semua Data</button>
       <button class="btn btn-ghost" id="btnClearSample" style="margin-top:10px">Hapus Data Contoh</button>
-      <p class="small muted" style="margin-top:10px">Versi 3.3.15 • Data tersimpan lokal di perangkat ini.</p>
+      <p class="small muted" style="margin-top:10px">Versi 3.3.24 • Data tersimpan di HP ini.</p>
     </div>
   </section>
 </main>
@@ -707,6 +708,27 @@ body{background:linear-gradient(180deg,#FFDFEC 0%,var(--bg) 26%,var(--bg) 100%)}
   <button data-page="rekap"><span class="ic">📊</span>Rekap</button>
   <button data-page="pengaturan"><span class="ic">⚙️</span>Pengaturan</button>
 </nav>
+
+<!-- ============ KALENDER PEMILIH TANGGAL (v3.3.17 Rekap, v3.3.18 semua field, v3.3.20: klik = pending, Selesai menerapkan) ============ -->
+<!-- v3.3.19: SENGAJA di luar <main> — lihat komentar CSS kalender: kalau di dalam
+     <main class="container"> (stacking context z-index:2), kalender kalah terhadap
+     .bottom-nav (z-index:50) dan tombol footer tertutup nav di HP nyata. -->
+<div id="calOverlay" class="cal-overlay hidden">
+  <div class="cal-card" role="dialog" aria-label="Pilih tanggal">
+    <div class="cal-head">
+      <button type="button" class="mini-btn" id="calPrev">‹</button>
+      <div class="cal-title" id="calTitle"></div>
+      <button type="button" class="mini-btn" id="calNext">›</button>
+    </div>
+    <p class="small muted" id="calSummary" style="margin:10px 0 0; text-align:center"></p>
+    <div class="cal-weekdays"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-foot">
+      <button type="button" class="btn btn-ghost" id="calReset">🔄 Ulangi</button>
+      <button type="button" class="btn" id="calDone">Selesai</button>
+    </div>
+  </div>
+</div>
 
 <div id="modalRoot"></div>
 <div id="toastWrap"></div>
@@ -814,27 +836,21 @@ function weekInfoOf(iso){
   const weekNo = Math.round((parseISO(mon)-parseISO(firstMon))/86400000/7)+1;
   return { key: y+"-"+pad(m+1)+"-W"+weekNo, weekNo: weekNo, monthIdx: m, monday: mon };
 }
+/* v3.3.17: nama sheet Detail mingguan jadi "Minggu 1", "Minggu 2", dst.
+   Kalau dalam satu file ada dua minggu bernomor sama tapi bulan berbeda,
+   buildDetailSheet menambahkan bulan singkat hanya pada yang duplikat
+   ("Minggu 1 Des" vs "Minggu 1 Jan"). */
 function sheetNameForWeek(wi){
-  return "Detail harian - Minggu Ke "+wi.weekNo+" "+BULAN_SINGKAT[wi.monthIdx];
+  return "Minggu "+wi.weekNo;
 }
-/* v3.3.14: label tanggal untuk dropdown Rekap + nama sheet harian (<=31 karakter) */
+/* v3.3.14: label tanggal untuk tombol field kalender Rekap */
 function fmtDateLong(iso){
   const d = parseISO(iso); if(!d) return "-";
   return HARI_ID[d.getDay()]+", "+pad(d.getDate())+" "+BULAN_ID[d.getMonth()]+" "+d.getFullYear();
 }
 function fmtDayOption(iso){
   const d = parseISO(iso); if(!d) return "-";
-  return HARI_ID[d.getDay()]+", "+pad(d.getDate())+" "+BULAN_SINGKAT[d.getMonth()]+" "+d.getFullYear();
-}
-function fmtWeekOption(mon){
-  const sun = addDaysISO(mon, 6);
-  const a = parseISO(mon), b = parseISO(sun);
-  if(!a || !b) return "-";
-  return "Senin, "+pad(a.getDate())+" "+BULAN_SINGKAT[a.getMonth()]+" – Min, "+pad(b.getDate())+" "+BULAN_SINGKAT[b.getMonth()]+" "+b.getFullYear();
-}
-function sheetNameForDay(iso){
-  const d = parseISO(iso); if(!d) return "Detail harian";
-  return "Detail harian - "+pad(d.getDate())+" "+BULAN_SINGKAT[d.getMonth()]+" "+d.getFullYear();
+  return HARI_ID[d.getDay()].slice(0,3)+", "+d.getDate()+" "+BULAN_SINGKAT[d.getMonth()]+" "+d.getFullYear();
 }
 function minutesOf(t){
   if(!t) return null;
@@ -843,35 +859,51 @@ function minutesOf(t){
   const m = (+p[0])*60 + (+p[1]);
   return isNaN(m) ? null : m;
 }
-/* v3.3.9: label jam format 12 jam TANPA nol di depan — "6 Pagi", "12 Siang", "3 Sore" */
-function hourLabel(h){
-  if(h===0) return "12 Malam";
-  if(h===12) return "12 Siang";
-  if(h<12) return h+" Pagi";
-  if(h<=18) return (h-12)+" Sore";
-  return (h-12)+" Malam";
+/* v3.3.17: jam/menit DIKETIK manual (angka saja), bukan dropdown.
+   Dua kotak kecil per waktu: Jam (0–23) dan Menit (0–59). Hanya digit yang
+   bisa diketik; 2 digit jam langsung pindah fokus ke menit; saat blur,
+   angka dilengkapi 0 di depan (7 → 07) dan dikoreksi ke rentang (25 → 23). */
+function clampTimePart(v, max){
+  if(v==null || String(v).trim()==="") return "";
+  let n = parseInt(String(v).replace(/\D/g, ""), 10);
+  if(isNaN(n)) return "";
+  if(n<0) n = 0;
+  if(n>max) n = max;
+  return pad(n);
 }
-function fillTimeSelects(hSel, mSel){
-  if(!hSel || !mSel) return;
-  let h = "<option value=''>— Jam —</option>";
-  for(let i=0;i<24;i++) h += "<option value='"+i+"'>"+hourLabel(i)+"</option>";
-  hSel.innerHTML = h;
-  let m = "<option value=''>— Mnt —</option>";
-  for(let i=0;i<60;i++) m += "<option value='"+i+"'>"+pad(i)+"</option>";
-  mSel.innerHTML = m;
-  cselSync(hSel); cselSync(mSel);
+function initTimeInputs(hEl, mEl){
+  if(!hEl || !mEl) return;
+  hEl.addEventListener("input", function(){
+    hEl.value = hEl.value.replace(/\D/g, "").slice(0, 2);
+    if(hEl.value.length===2) mEl.focus();
+  });
+  mEl.addEventListener("input", function(){
+    mEl.value = mEl.value.replace(/\D/g, "").slice(0, 2);
+  });
+  hEl.addEventListener("blur", function(){ hEl.value = clampTimePart(hEl.value, 23); });
+  mEl.addEventListener("blur", function(){ mEl.value = clampTimePart(mEl.value, 59); });
 }
-function timeFromSelects(hSel, mSel){
-  if(!hSel || !mSel || hSel.value==="" || mSel.value==="") return "";
-  return pad(+hSel.value)+":"+pad(+mSel.value);
+function timeFromInputs(hEl, mEl){
+  if(!hEl || !mEl) return "";
+  const h = hEl.value.trim(), m = mEl.value.trim();
+  if(h==="" || m==="") return "";
+  const hn = parseInt(h, 10), mn = parseInt(m, 10);
+  if(isNaN(hn) || isNaN(mn) || hn<0 || hn>23 || mn<0 || mn>59) return "";
+  return pad(hn)+":"+pad(mn);
 }
-function setTimeSelects(hSel, mSel, hhmm){
-  if(!hSel || !mSel) return;
+function setTimeInputs(hEl, mEl, hhmm){
+  if(!hEl || !mEl) return;
   const m = minutesOf(hhmm);
-  if(m==null){ hSel.value = ""; mSel.value = ""; syncCustomSelect(hSel); syncCustomSelect(mSel); return; }
-  hSel.value = String(Math.floor(m/60));
-  mSel.value = String(m%60);
-  syncCustomSelect(hSel); syncCustomSelect(mSel);
+  if(m==null){ hEl.value = ""; mEl.value = ""; return; }
+  hEl.value = pad(Math.floor(m/60));
+  mEl.value = pad(m%60);
+}
+/* v3.3.17: saran jam sore sebagai ketikan (dulu "pilih 3 Sore" untuk dropdown):
+   jam pulang pagi yang lebih awal dari jam masuk diduga maksudnya sore (+12 jam). */
+function suggestPmTime(hhmm){
+  const m = minutesOf(hhmm);
+  if(m==null || m>=12*60) return null;
+  return pad(Math.floor((m+12*60)/60))+":"+pad(m%60);
 }
 /* ---------- DROPDOWN KUSTOM BARBIE (v3.3.7) ----------
    Ganti popup <select> bawaan yang polos: <select> asli tetap ada (tersembunyi) dan
@@ -1031,24 +1063,34 @@ function esc(s){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
 }
-function downloadBlob(blob, filename){
-  const a = document.createElement("a");
+/* v3.3.23: simpan file lewat jembatan native AndroidSaver (MediaStore Download,
+   Android 10+) bila ada; di APK tanpa bridge -> error jujur; di browser biasa
+   tetap anchor-download seperti dulu. Sukses HANYA bila hasil simpan nyata. */
+function blobToBase64(blob){
+  return new Promise(function(resolve, reject){
+    var r = new FileReader();
+    r.onload = function(){ resolve(String(r.result).split(",")[1] || ""); };
+    r.onerror = function(){ reject(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+async function saveFile(blob, filename){
+  if(window.AndroidSaver){
+    var mime = (blob.type || "application/octet-stream").split(";")[0];
+    var result = window.AndroidSaver.save(filename, mime, await blobToBase64(blob));
+    if(result !== "OK") throw new Error(result);
+    return "Tersimpan di folder Download: "+filename;
+  }
+  if(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()){
+    throw new Error("Modul penyimpanan belum terpasang di APK");
+  }
+  /* Browser biasa — anchor-download seperti dulu. */
+  var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   document.body.appendChild(a); a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
-}
-function hashPIN(pin){
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  const s = "absensi-pin::"+String(pin);
-  for(let i=0;i<s.length;i++){
-    const ch = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
-  return (h2>>>0).toString(16) + (h1>>>0).toString(16);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 10000);
+  return "Unduhan dimulai: "+filename;
 }
 
 /* ---------- STATE ---------- */
@@ -1063,7 +1105,6 @@ let lastDeletedRecord = null;
 let lastDeletedTimer = null;
 let currentPage = "absen";
 let rekapCache = null;
-let pinResolver = null;
 
 /* ---------- PENYIMPANAN (localStorage) ---------- */
 function defaultSettings(){
@@ -1074,11 +1115,17 @@ function defaultSettings(){
     ignoreSunday: true,
     ignoreHoliday: true,
     holidays: ["2026-12-25","2027-01-01"],
-    pinHash: "",
     theme: "light",
     depts: ["Produksi"],
     decor: { position: "background", size: 100, opacity: 85, rotate: false, interval: 5, activeId: null }
   };
+}
+/* v3.3.16: PIN dihapus — buang properti pengaturan lama yang sudah tidak dikenal. */
+function cleanSettings(){
+  var known = ["company","standardStart","lateTolerance","ignoreSunday","ignoreHoliday","holidays","theme","depts","decor","sampleTrimmed337"];
+  var changed = false;
+  Object.keys(settings).forEach(function(k){ if(known.indexOf(k)<0){ delete settings[k]; changed = true; } });
+  return changed;
 }
 function loadAll(){
   try{ employees = JSON.parse(localStorage.getItem(LS_EMP) || "[]"); }catch(e){ employees = []; }
@@ -1088,8 +1135,10 @@ function loadAll(){
     settings = s && typeof s === "object" ? Object.assign(defaultSettings(), s) : defaultSettings();
     if(!settings.standardStart) settings.standardStart = "07:00";
     settings.decor = Object.assign(defaultSettings().decor, (s && s.decor) || {});
-    // Migrasi v3.3.7: posisi "header" & "corner" sudah dihapus — pindahkan ke "background"
-    if(settings.decor.position === "corner" || settings.decor.position === "header"){ settings.decor.position = "background"; saveSettings(); }
+    // v3.3.16: PIN dihapus — bersihkan properti pengaturan lama yang tidak dikenal.
+    if(cleanSettings()) saveSettings();
+    // v3.3.16: dekorasi memakai default tetap (background, 100%, 85%) — kontrol posisi/ukuran/transparansi dihapus.
+    if(settings.decor.position!=="background" || settings.decor.size!==100 || settings.decor.opacity!==85){ settings.decor.position="background"; settings.decor.size=100; settings.decor.opacity=85; saveSettings(); }
     // Migrasi v3.3.5: daftar bagian — gabung bawaan + bagian yang sudah dipakai di data lama
     // (mis. nama bagian yang dulu diketik bebas), supaya tidak hilang dari dropdown.
     if(!Array.isArray(settings.depts)) settings.depts = ["Produksi"];
@@ -1267,33 +1316,6 @@ function confirmModal(title, body, okLabel, danger){
     m.querySelector("#cmOk").onclick = function(){ closeModal(); resolve(true); };
   });
 }
-function askPinModal(title){
-  return new Promise(function(resolve){
-    const m = showModal(
-      "<h2>🔐 "+esc(title||"Masukkan PIN Admin")+"</h2>"+
-      "<p class='muted'>Aksi ini dilindungi PIN admin.</p>"+
-      "<label for='pinInput'>PIN (4–6 digit)</label>"+
-      "<input type='password' id='pinInput' inputmode='numeric' maxlength='6' placeholder='••••'>"+
-      "<p class='small' id='pinErr' style='color:#C0392B; min-height:18px'></p>"+
-      "<div class='modal-actions'>"+
-      "<button class='btn btn-ghost' id='pinCancel'>Batal</button>"+
-      "<button class='btn' id='pinOk'>Buka</button></div>");
-    const input = m.querySelector("#pinInput");
-    input.focus();
-    const done = function(ok){ closeModal(); resolve(ok); };
-    m.querySelector("#pinCancel").onclick = function(){ done(false); };
-    const check = function(){
-      if(hashPIN(input.value) === settings.pinHash){ done(true); }
-      else { m.querySelector("#pinErr").textContent = "PIN salah. Coba lagi."; input.select(); }
-    };
-    m.querySelector("#pinOk").onclick = check;
-    input.addEventListener("keydown", function(e){ if(e.key==="Enter") check(); });
-  });
-}
-async function requirePinIfSet(actionLabel){
-  if(!settings.pinHash) return true;
-  return await askPinModal(actionLabel || "Aksi Dilindungi");
-}
 
 /* ---------- LOGIKA ABSEN ---------- */
 function stdStart(){ return settings.standardStart || "07:00"; }
@@ -1404,19 +1426,27 @@ function currentFormTimes(){
   if(formStatus !== "Hadir") return { inn: "", out: "", mode: mode };
   if(mode === "pulang"){
     const rec = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
-    return { inn: rec ? (rec.in||"") : "", out: timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM")), mode: mode };
+    return { inn: rec ? (rec.in||"") : "", out: timeFromInputs(document.getElementById("fOutH"), document.getElementById("fOutM")), mode: mode };
   }
   return {
-    inn: timeFromSelects(document.getElementById("fInH"), document.getElementById("fInM")),
-    out: mode === "lengkap" ? timeFromSelects(document.getElementById("fOutH"), document.getElementById("fOutM")) : "",
+    inn: timeFromInputs(document.getElementById("fInH"), document.getElementById("fInM")),
+    out: mode === "lengkap" ? timeFromInputs(document.getElementById("fOutH"), document.getElementById("fOutM")) : "",
     mode: mode
   };
 }
-function autoFillTimeIfEmpty(hSel, mSel){
-  if(hSel.value==="" && mSel.value==="") setTimeSelects(hSel, mSel, nowTime());
+function autoFillTimeIfEmpty(hEl, mEl){
+  if(hEl.value==="" && mEl.value==="") setTimeInputs(hEl, mEl, nowTime());
 }
 function updateFormModeUI(){
   const mode = getFormMode();
+  // v3.3.17: mode "pulang" = karyawan sudah masuk — status kehadiran tidak
+  // diperlukan lagi (tetap memakai status dari saat Absen Masuk). Sembunyikan
+  // seluruh blok Status kehadiran; mode lain tetap menampilkannya.
+  const showStatus = mode !== "pulang";
+  const statusLabel = document.getElementById("fStatusLabel");
+  const statusRow = document.getElementById("fStatusRow");
+  if(statusLabel) statusLabel.style.display = showStatus ? "" : "none";
+  if(statusRow) statusRow.style.display = showStatus ? "" : "none";
   const timeFields = document.getElementById("timeFields");
   timeFields.style.display = (formStatus === "Hadir") ? "" : "none";
   const rowIn = document.getElementById("rowIn");
@@ -1439,8 +1469,12 @@ function updateFormModeUI(){
     badge.textContent = "🔵 Absen Pulang — lengkapi jam pulang";
     btnSave.textContent = "💾 Simpan Absen Pulang";
   } else { // lengkap
-    rowIn.style.display = ""; rowOut.style.display = ""; inInfo.style.display = "none";
-    badge.textContent = "✏️ Absen sudah lengkap — ubah jam bila perlu";
+    // v3.3.24: Jam pulang TIDAK ditampilkan di form utama — pulang diinput
+    // nanti lewat mode pulang; koreksi jam pulang lewat Edit di Riwayat.
+    // Input fOutH/fOutM tetap terisi dari record (lihat bawah), jadi simpan
+    // tidak menghapus jam pulang yang sudah ada.
+    rowIn.style.display = ""; rowOut.style.display = "none"; inInfo.style.display = "none";
+    badge.textContent = "✏️ Absen sudah lengkap — ubah jam masuk bila perlu";
     btnSave.textContent = "💾 Simpan Perubahan";
   }
   // Isi awal hanya saat karyawan/tanggal/status BERGANTI (jangan timpa editan user)
@@ -1452,7 +1486,7 @@ function updateFormModeUI(){
       else if(mode === "pulang") autoFillTimeIfEmpty(document.getElementById("fOutH"), document.getElementById("fOutM"));
       else if(mode === "lengkap"){
         const rec = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
-        if(rec){ setTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"), rec.in||""); setTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"), rec.out||""); }
+        if(rec){ setTimeInputs(document.getElementById("fInH"), document.getElementById("fInM"), rec.in||""); setTimeInputs(document.getElementById("fOutH"), document.getElementById("fOutM"), rec.out||""); }
       }
       // Lembur manual: isi dari record yang sudah ada (biar tidak tertimpa kosong saat absen pulang)
       const recOt = findDuplicate(document.getElementById("fEmp").value, document.getElementById("fDate").value, null);
@@ -1469,7 +1503,7 @@ function updateDurPreview(){
   const inn = t.inn, out = t.out;
   if(t.mode === "masuk"){
     if(!inn){ el.textContent = ""; return; }
-    el.textContent = "Jam masuk: " + fmtTime(inn) + " — jam pulang diisi nanti saat pulang.";
+    el.textContent = "Masuk " + fmtTime(inn) + " — pulang diisi nanti.";
     return;
   }
   if(!inn && !out){ el.textContent = ""; return; }
@@ -1477,10 +1511,9 @@ function updateDurPreview(){
   const rec = { in: inn, out: out, status: "Hadir" };
   const dur = calcDuration(rec);
   if(dur==null){
-    const om = minutesOf(out);
-    const sug = (om!=null && om<12*60) ? hourLabel(Math.floor((om+12*60)/60)) : null;
+    const sug = suggestPmTime(out);
     el.textContent = "⚠️ Jam pulang "+fmtTime(out)+" lebih awal dari jam masuk "+fmtTime(inn)+"." +
-      (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "");
+      (sug ? " Kalau maksudnya sore, ketik "+sug+"." : "");
     return;
   }
   let txt = "Durasi: "+fmtDuration(dur)+" ("+fmtDurationLong(dur)+")";
@@ -1530,9 +1563,9 @@ function validateFormData(d, excludeId){
       const a = minutesOf(d.in), b = minutesOf(d.out);
       if(a==null || b==null) return { ok:false, msg:"Format jam tidak valid." };
       if(b < a){
-        const sug = (b<12*60) ? hourLabel(Math.floor((b+12*60)/60)) : null;
+        const sug = suggestPmTime(d.out);
         return { ok:false, msg:"Jam pulang "+fmtTime(d.out)+" lebih awal dari jam masuk "+fmtTime(d.in)+"." +
-          (sug ? " Kalau maksudnya sore, pilih "+sug+"." : "") };
+          (sug ? " Kalau maksudnya sore, ketik "+sug+"." : "") };
       }
     }
   }
@@ -1543,11 +1576,12 @@ function resetAttendanceForm(){
   document.getElementById("fEmpSearch").value = "";
   document.getElementById("fEmp").value = "";
   cselSync(document.getElementById("fEmp"));
-  setTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"), "");
-  setTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"), "");
+  setTimeInputs(document.getElementById("fInH"), document.getElementById("fInM"), "");
+  setTimeInputs(document.getElementById("fOutH"), document.getElementById("fOutM"), "");
   document.getElementById("fOvertime").value = "";
   document.getElementById("fNotes").value = "";
   fillEmployeeSelect("");
+  updateFormModeUI(); // v3.3.17: tampilkan lagi blok Status (bisa tersembunyi habis absen pulang)
   updateDurPreview();
 }
 async function saveAttendance(){
@@ -1589,7 +1623,10 @@ async function saveAttendance(){
   } else {
     dup.in = d.in; dup.out = d.out;
   }
-  dup.overtime = d.overtime||0; dup.status = d.status; dup.notes = d.notes; dup.updatedAt = Date.now();
+  dup.overtime = d.overtime||0; dup.notes = d.notes;
+  // v3.3.17: saat absen pulang, status tetap dari saat Absen Masuk — jangan diubah.
+  if(!completingOut) dup.status = d.status;
+  dup.updatedAt = Date.now();
   saveRecords();
   showSuccessModal(emp.name, d.date, dup.in, dup.out, displayStatus(dup));
   resetAttendanceForm();
@@ -1614,6 +1651,38 @@ function renderDashboard(){
   document.getElementById("dashBelum").textContent = belum;
   document.getElementById("dashTelat").textContent = telat;
   document.getElementById("dashBelumPulang").textContent = belumPulang;
+  renderTodayCard();
+}
+/* v3.3.16: kartu "Absen Hari Ini" di halaman Riwayat — ringkasan absen hari ini, update live saat data berubah. */
+function renderTodayCard(){
+  const card = document.getElementById("todayCard");
+  if(!card) return;
+  const t = todayISO();
+  const dateEl = document.getElementById("todayCardDate");
+  if(dateEl) dateEl.textContent = dayNameID(t)+", "+fmtDateID(t)+" • "+recordsForDate(t).length+" absen";
+  const body = document.getElementById("todayCardBody");
+  if(!body) return;
+  const list = recordsForDate(t).sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
+  if(list.length===0){
+    body.innerHTML = "<p class='muted' style='margin:0'>Belum ada yang absen hari ini.</p>";
+    return;
+  }
+  body.innerHTML = list.map(function(r){
+    const st = displayStatus(r);
+    return '<div class="list-item clickable" data-today-rec="'+r.id+'"><div class="top"><div><div class="name">'+esc(r.name)+'</div>'+
+      '<div class="meta">'+esc(r.dept||"-")+' • '+(r.in ? "Masuk "+fmtTime(r.in) : "Tanpa jam")+(r.out ? " • Pulang "+fmtTime(r.out) : "")+'</div></div>'+
+      '<span class="badge '+st+'">'+st+'</span></div>'+
+      '<div class="actions">'+
+      '<button class="mini-btn danger" data-today-del="'+r.id+'">🗑️ Hapus</button>'+
+      '</div></div>';
+  }).join("");
+  body.querySelectorAll("[data-today-rec]").forEach(function(el){
+    el.onclick = function(){ openEditModal(el.dataset.todayRec); };
+  });
+  // v3.3.17: tombol Hapus di kartu hari ini (ketuk nama = Edit, tombol = Hapus)
+  body.querySelectorAll("[data-today-del]").forEach(function(btn){
+    btn.onclick = function(e){ e.stopPropagation(); deleteRecord(btn.dataset.todayDel); };
+  });
 }
 /* v3.3.9: SEMUA 4 kartu dashboard bisa diketuk → daftar nama → ketuk nama ke aksi.
    Hadir/Terlambat → modal Edit record hari itu. Belum absen → form "Absen Masuk".
@@ -1625,6 +1694,7 @@ function openAbsenFor(empId){
   closeModal();
   showPage("absen");
   document.getElementById("fDate").value = todayISO();
+  updateFDateUI();
   formStatus = "Hadir";
   document.querySelectorAll("#fStatusRow .chip").forEach(function(x){ x.classList.toggle("on", x.dataset.status==="Hadir"); });
   document.getElementById("fEmpSearch").value = "";
@@ -1749,8 +1819,6 @@ async function addEmployee(name, dept){
 async function deleteEmployee(id){
   const e = employeeById(id);
   if(!e) return;
-  const okPin = await requirePinIfSet("Hapus Karyawan");
-  if(!okPin) return;
   const count = records.filter(function(r){ return r.empId===id; }).length;
   const ok = await confirmModal("Hapus Karyawan?",
     "Hapus <b>"+esc(e.name)+"</b> secara permanen?"+(count>0 ? "<br>"+count+" riwayat absen karyawan ini juga akan ikut terhapus dari Riwayat, Rekap, dan export." : "<br>Belum ada riwayat absen untuk karyawan ini."),
@@ -1895,27 +1963,48 @@ function getHistoryFilter(){
   };
 }
 function renderHistory(){
+  renderTodayCard();
   const f = getHistoryFilter();
   const from = toISODate(f.from), to = toISODate(f.to);
+  const t = todayISO();
   let list = records.slice().sort(function(a,b){
     if(a.date!==b.date) return b.date.localeCompare(a.date);
     return (a.name||"").localeCompare(b.name||"");
   });
+  // v3.3.18: absen tanggal masa depan (besok dst) JANGAN tampil di Riwayat —
+  // record tetap tersimpan, baru muncul besok di kartu "Absen Hari Ini".
+  // (Beckk: tidak mungkin absen buat besok, jadi jangan ditampilkan.)
+  list = list.filter(function(r){ return toISODate(r.date) <= t; });
   if(f.name) list = list.filter(function(r){ return (r.name||"").toLowerCase().includes(f.name); });
   if(from) list = list.filter(function(r){ return toISODate(r.date)>=from; });
   if(to) list = list.filter(function(r){ return toISODate(r.date)<=to; });
+  // v3.3.17: absen hari ini SUDAH tampil di kartu "Absen Hari Ini" di atas —
+  // jangan tampilkan lagi di daftar bawah (double). Sembunyikan record
+  // tanggal hari ini dari #historyList; tanggal lain tetap tampil normal.
+  const todayCount = list.filter(function(r){ return r.date===t; }).length;
+  list = list.filter(function(r){ return r.date!==t; });
   const wrap = document.getElementById("historyList");
   const empty = document.getElementById("historyEmpty");
   if(list.length===0){
+    if(todayCount>0){
+      // Bukan "tidak ada data" — datanya ada di kartu hari ini di atas.
+      document.getElementById("hCount").textContent =
+        "Absen hari ini tampil di kartu \"Absen Hari Ini\" di atas.";
+      wrap.innerHTML = "";
+      empty.classList.add("hidden");
+      return;
+    }
     document.getElementById("hCount").textContent = (from||to)
-      ? "Tidak ada absen pada tanggal ini."
-      : "Tidak ada absen yang cocok dengan filter ini.";
+      ? "Tidak ada absen di tanggal ini."
+      : "Tidak ada absen yang cocok.";
     wrap.innerHTML = "";
     empty.classList.remove("hidden");
     applyDecorToEmpty(empty);
     return;
   }
-  document.getElementById("hCount").textContent = list.length+" data ditemukan dari total "+records.length+" absen.";
+  // v3.3.18: total dihitung dari record yang DITAMPILKAN saja (tanpa masa depan)
+  const totalShown = records.filter(function(r){ return toISODate(r.date) <= t; }).length;
+  document.getElementById("hCount").textContent = list.length+" data dari total "+totalShown+" absen.";
   empty.classList.add("hidden");
   wrap.innerHTML = list.map(function(r){
     const st = displayStatus(r);
@@ -1944,8 +2033,6 @@ function renderHistory(){
 async function deleteRecord(id){
   const r = records.find(function(x){ return x.id===id; });
   if(!r) return;
-  const okPin = await requirePinIfSet("Hapus Data Absen");
-  if(!okPin) return;
   const ok = await confirmModal("Hapus Absen?",
     "Hapus absen <b>"+esc(r.name)+"</b> tanggal <b>"+fmtDateID(r.date)+"</b>?",
     "Ya, Hapus", true);
@@ -1973,15 +2060,15 @@ function openEditModal(id){
   const m = showModal(
     "<h2>✏️ Edit Absen</h2>"+
     "<p class='muted'>"+esc(r.name)+" • "+fmtDateID(r.date)+"</p>"+
-    "<label>Tanggal</label><input type='date' id='eDate' value='"+esc(r.date)+"'>"+
+    "<label>Tanggal</label><button type='button' class='btn btn-secondary date-field' id='eDateBtn' style='margin-top:0'>📅 "+esc(fmtDayOption(r.date))+"</button><input type='hidden' id='eDate' value='"+esc(r.date)+"'>"+
     "<label>Status</label><div class='chip-row' id='eStatusRow'>"+
       ["Hadir","Izin","Sakit","Cuti","Alpa"].map(function(s){
         return "<button type='button' class='chip"+(r.status===s?" on":"")+"' data-status='"+s+"'>"+s+"</button>";
       }).join("")+"</div>"+
-    "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><div class='time-pick'><select id='eInH'></select><span class='time-sep'>:</span><select id='eInM'></select></div></div>"+
-    "<div><label>Jam pulang</label><div class='time-pick'><select id='eOutH'></select><span class='time-sep'>:</span><select id='eOutM'></select></div></div></div>"+
-    "<p class='small muted'>🕐 Pilih 5 Sore untuk pulang sore.</p></div>"+
-    "<label>Lembur (opsional)</label><input type='text' id='eOvertime' value='"+((r.overtime||0)>0?fmtDuration(r.overtime):"")+"' placeholder='cth: 1:30 — kosongkan kalau tidak lembur' autocomplete='off'>"+
+    "<div id='eTimeFields'><div class='time-stack'><div><label>Jam masuk</label><div class='time-pick'><input type='text' id='eInH' class='time-num' inputmode='numeric' maxlength='2' placeholder='07' aria-label='Jam masuk (jam)' autocomplete='off'><span class='time-sep'>:</span><input type='text' id='eInM' class='time-num' inputmode='numeric' maxlength='2' placeholder='00' aria-label='Jam masuk (menit)' autocomplete='off'></div></div>"+
+    "<div><label>Jam pulang</label><div class='time-pick'><input type='text' id='eOutH' class='time-num' inputmode='numeric' maxlength='2' placeholder='17' aria-label='Jam pulang (jam)' autocomplete='off'><span class='time-sep'>:</span><input type='text' id='eOutM' class='time-num' inputmode='numeric' maxlength='2' placeholder='00' aria-label='Jam pulang (menit)' autocomplete='off'></div></div></div>"+
+    "<p class='small muted'>Ketik jam 24 jam, contoh 17:00.</p></div>"+
+    "<label>Lembur (opsional)</label><input type='text' id='eOvertime' value='"+((r.overtime||0)>0?fmtDuration(r.overtime):"")+"' placeholder='Contoh: 1:30' autocomplete='off'>"+
     "<label>Catatan</label><textarea id='eNotes'>"+esc(r.notes||"")+"</textarea>"+
     "<div class='modal-actions'>"+
     "<button class='btn btn-ghost' id='eCancel'>Batal</button>"+
@@ -1991,11 +2078,20 @@ function openEditModal(id){
     m.querySelector("#eTimeFields").style.display = (status==="Hadir") ? "" : "none";
   };
   syncTime();
-  fillTimeSelects(m.querySelector("#eInH"), m.querySelector("#eInM"));
-  fillTimeSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM"));
-  setTimeSelects(m.querySelector("#eInH"), m.querySelector("#eInM"), r.in||"");
-  setTimeSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM"), r.out||"");
+  initTimeInputs(m.querySelector("#eInH"), m.querySelector("#eInM"));
+  initTimeInputs(m.querySelector("#eOutH"), m.querySelector("#eOutM"));
+  setTimeInputs(m.querySelector("#eInH"), m.querySelector("#eInM"), r.in||"");
+  setTimeInputs(m.querySelector("#eOutH"), m.querySelector("#eOutM"), r.out||"");
   enhanceAllSelects(m);
+  // v3.3.18: tanggal Edit pakai kalender pink (bukan picker std)
+  m.querySelector("#eDateBtn").onclick = function(){
+    openCalendar("single", { anchor: m.querySelector("#eDate").value || r.date,
+      start: m.querySelector("#eDate").value || r.date,
+      onApply: function(iso){
+        m.querySelector("#eDate").value = iso;
+        m.querySelector("#eDateBtn").textContent = "📅 "+fmtDayOption(iso);
+      } });
+  };
   m.querySelectorAll("#eStatusRow .chip").forEach(function(c){
     c.onclick = function(){
       m.querySelectorAll("#eStatusRow .chip").forEach(function(x){ x.classList.remove("on"); });
@@ -2004,12 +2100,10 @@ function openEditModal(id){
   });
   m.querySelector("#eCancel").onclick = closeModal;
   m.querySelector("#eSave").onclick = async function(){
-    const okPin = await requirePinIfSet("Edit Data Absen");
-    if(!okPin) return;
     const d = {
       empId: r.empId, date: m.querySelector("#eDate").value, status: status,
-      in: timeFromSelects(m.querySelector("#eInH"), m.querySelector("#eInM")),
-      out: timeFromSelects(m.querySelector("#eOutH"), m.querySelector("#eOutM")),
+      in: timeFromInputs(m.querySelector("#eInH"), m.querySelector("#eInM")),
+      out: timeFromInputs(m.querySelector("#eOutH"), m.querySelector("#eOutM")),
       overtime: status==="Hadir" ? parseOvertime(m.querySelector("#eOvertime").value) : 0,
       notes: m.querySelector("#eNotes").value.trim()
     };
@@ -2026,120 +2120,215 @@ function openEditModal(id){
 }
 
 /* ---------- REKAP ---------- */
-let rekapTab = "mingguan";
-let rekapWeekStart = mondayOf(todayISO());
-let rekapDay = todayISO(); // hari yang dipilih di tab Harian (v3.3.14)
+// v3.3.17: Rekap HANYA Harian + Custom (Mingguan/Bulanan dihapus).
+// Pemilih tanggal berupa kalender kustom (lihat "KALENDER REKAP" di bawah):
+// Harian = klik 1 hari, Custom = klik 2 tanggal (mulai–sampai).
+let rekapTab = "harian";
+let rekapDay = todayISO(); // hari yang dipilih di tab Harian
+let customFrom = mondayOf(todayISO()); // tanggal mulai Custom
+let customTo = todayISO(); // tanggal sampai Custom
 let rekapSelectedEmps = null; // null = semua
-let customDateOptsBuilt = false; // opsi tanggal Custom dibangun sekali per sesi
 
-/* v3.3.14: isi ulang opsi <select> tanggal lalu set nilai & sinkronkan tombol kustom */
-function fillSelectOptions(sel, items, value){
-  sel.innerHTML = "";
-  items.forEach(function(it){
-    const o = document.createElement("option");
-    o.value = it.value; o.textContent = it.text;
-    sel.appendChild(o);
-  });
-  if(value!=null) sel.value = value;
-  cselSync(sel);
+function updateHarianUI(){
+  const btn = document.getElementById("dayFieldBtn");
+  if(btn) btn.textContent = "📅 "+fmtDayOption(rekapDay);
+  document.getElementById("dayLabel").textContent = "Periode: "+fmtDateLong(rekapDay);
+  onRekapPeriodChanged();
 }
-function buildWeekOptions(){
-  const sel = document.getElementById("weekSel");
-  const items = [];
-  for(let w=-25; w<=4; w++){
-    const mon = addDaysISO(rekapWeekStart, w*7);
-    items.push({ value: mon, text: fmtWeekOption(mon) });
-  }
-  fillSelectOptions(sel, items, rekapWeekStart);
-}
-function buildDayOptions(){
-  const sel = document.getElementById("daySel");
-  const items = [];
-  for(let d=-30; d<=7; d++){
-    const iso = addDaysISO(rekapDay, d);
-    items.push({ value: iso, text: fmtDayOption(iso) });
-  }
-  fillSelectOptions(sel, items, rekapDay);
-}
-function buildCustomDateOptions(){
-  // Sekali saja per sesi: 120 hari ke belakang s/d 30 hari ke depan
-  const from = document.getElementById("customFromSel");
-  const to = document.getElementById("customToSel");
-  const items = [];
-  for(let d=-120; d<=30; d++){
-    const iso = addDaysISO(todayISO(), d);
-    items.push({ value: iso, text: fmtDayOption(iso) });
-  }
-  const keepFrom = from.value, keepTo = to.value;
-  fillSelectOptions(from, items, keepFrom || mondayOf(todayISO()));
-  fillSelectOptions(to, items, keepTo || todayISO());
-  customDateOptsBuilt = true;
-}
-function updateDayLabel(){
-  const d = document.getElementById("daySel").value || rekapDay;
-  document.getElementById("dayLabel").textContent = "Periode: "+fmtDateLong(d);
+function updateCustomUI(){
+  const fb = document.getElementById("customFromBtn");
+  const tb = document.getElementById("customToBtn");
+  if(fb) fb.textContent = "Dari: "+fmtDayOption(customFrom);
+  if(tb) tb.textContent = "Sampai: "+fmtDayOption(customTo);
+  document.getElementById("customLabel").textContent =
+    "Periode: "+fmtDateID(customFrom)+" s/d "+fmtDateID(customTo);
   onRekapPeriodChanged();
 }
 
 function initRekapDefaults(){
-  // Isi pilihan bulan/tahun sekali
-  const ms = document.getElementById("monthSel");
-  if(ms.options.length===0){
-    BULAN_ID.forEach(function(b, i){
-      const o = document.createElement("option");
-      o.value = i; o.textContent = b;
-      ms.appendChild(o);
-    });
-    const ys = document.getElementById("yearSel");
-    const y0 = new Date().getFullYear();
-    for(let y=y0-2; y<=y0+1; y++){
-      const o = document.createElement("option");
-      o.value = y; o.textContent = y;
-      ys.appendChild(o);
-    }
-  }
-  const now = new Date();
-  document.getElementById("monthSel").value = String(now.getMonth());
-  document.getElementById("yearSel").value = String(now.getFullYear());
-  cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
-  buildWeekOptions();
-  buildDayOptions();
-  if(!customDateOptsBuilt) buildCustomDateOptions();
-  updateWeekLabel();
-  updateDayLabel();
+  document.querySelectorAll("#periodTabs button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.tab===rekapTab);
+  });
+  document.getElementById("tab-harian").classList.toggle("hidden", rekapTab!=="harian");
+  document.getElementById("tab-custom").classList.toggle("hidden", rekapTab!=="custom");
+  updateHarianUI();
+  updateCustomUI();
   renderRekapEmpChips();
   renderDeptFilter();
 }
-function updateWeekLabel(){
-  const s = document.getElementById("weekSel").value || rekapWeekStart;
-  const e = addDaysISO(s, 6);
-  document.getElementById("weekLabel").textContent =
-    "Periode: Senin "+fmtDateID(s)+" s/d Minggu "+fmtDateID(e);
-  onRekapPeriodChanged();
-}
 function getRekapPeriod(){
   if(rekapTab==="harian"){
-    const d = document.getElementById("daySel").value || rekapDay;
-    return { start: d, end: d, label: "Harian "+fmtDateID(d) };
+    return { start: rekapDay, end: rekapDay, label: "Harian "+fmtDateID(rekapDay) };
   }
-  if(rekapTab==="mingguan"){
-    const s = document.getElementById("weekSel").value || rekapWeekStart;
-    return { start: s, end: addDaysISO(s, 6),
-      label: "Mingguan "+fmtDateID(s)+" s/d "+fmtDateID(addDaysISO(s,6)) };
+  return { start: customFrom, end: customTo,
+    label: "Custom "+fmtDateID(customFrom)+" s/d "+fmtDateID(customTo) };
+}
+
+/* ---------- KALENDER (v3.3.17 Rekap, v3.3.18 semua field tanggal, v3.3.19: overlay
+   pindah keluar <main> + nav disembunyikan saat terbuka — footer tidak tertutup nav) ----------
+   Satu komponen kalender pink untuk SEMUA pemilih tanggal: Rekap Harian
+   (pilih 1 hari) dan Custom (pilih rentang 2 klik: klik pertama = mulai,
+   klik kedua = sampai; kalau klik kedua lebih awal, ditukar otomatis),
+   plus Absen (fDate, 1 klik), Riwayat (hFrom/hTo, rentang 2 klik), dan
+   Edit (eDate, 1 klik). Pemakai non-Rekap memakai opts {anchor, start,
+   end, onApply} — calTarget null = Rekap (perilaku lama). Bulan bisa
+   digeser maju/mundur, hari ini ditandai, rentang terpilih tampil di atas.
+   v3.3.20: klik tanggal HANYA memilih sementara (pending, di-highlight),
+   kalender TETAP TERBUKA — TIDAK ada lagi auto-apply/auto-tutup saat klik.
+   Selesai yang menerapkan pilihan pending; Ulangi mengembalikan pilihan
+   pending ke nilai awal saat kalender dibuka (tetap terbuka); ketuk luar
+   overlay menutup tanpa mengubah. */
+let calMode = "single"; // "single" | "range"
+let calYear = 0, calMonth = 0; // bulan yang sedang ditampilkan
+let calTmpStart = null, calTmpEnd = null; // pilihan sementara di kalender
+let calInitStart = null, calInitEnd = null; // v3.3.20: nilai awal saat kalender dibuka (untuk Ulangi)
+let calPicked = false; // v3.3.20: true kalau pengguna sudah klik tanggal di sesi buka ini
+let calTarget = null; // v3.3.18: {anchor,start,end,onApply} pemakai generik; null = Rekap
+
+function calMonthLabel(){
+  return BULAN_ID[calMonth]+" "+calYear;
+}
+function calSummaryText(){
+  if(calMode==="single"){
+    // v3.3.20: tanggal yang diklik baru pending — ingatkan tekan Selesai.
+    return calTmpStart ? fmtDateLong(calTmpStart)+" — tekan Selesai" : "Pilih satu hari";
   }
-  if(rekapTab==="bulanan"){
-    const m = +document.getElementById("monthSel").value;
-    const y = +document.getElementById("yearSel").value;
-    const start = y+"-"+pad(m+1)+"-01";
-    const last = new Date(y, m+1, 0).getDate();
-    const end = y+"-"+pad(m+1)+"-"+pad(last);
-    return { start: start, end: end,
-      label: "Bulanan "+BULAN_ID[m]+" "+y+" ("+fmtDateID(start)+" s/d "+fmtDateID(end)+")" };
+  if(!calTmpStart) return "Klik tanggal mulai";
+  if(!calTmpEnd) return "Mulai: "+fmtDayOption(calTmpStart)+" — klik tanggal sampai";
+  return fmtDayOption(calTmpStart)+" – "+fmtDayOption(calTmpEnd)+" — tekan Selesai";
+}
+function renderCalendar(){
+  document.getElementById("calTitle").textContent = calMonthLabel();
+  document.getElementById("calSummary").textContent = calSummaryText();
+  const grid = document.getElementById("calGrid");
+  const first = new Date(calYear, calMonth, 1);
+  const lead = (first.getDay()+6)%7; // Senin = kolom pertama
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const t = todayISO();
+  let html = "";
+  for(let i=0; i<lead; i++) html += "<span></span>";
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = calYear+"-"+pad(calMonth+1)+"-"+pad(d);
+    let cls = "cal-day";
+    if(iso===t) cls += " is-today";
+    if(calMode==="single"){
+      if(iso===calTmpStart) cls += " is-selected";
+    } else {
+      if(calTmpStart && calTmpEnd && iso>calTmpStart && iso<calTmpEnd) cls += " is-in-range";
+      if(iso===calTmpStart) cls += " is-start";
+      if(iso===calTmpEnd) cls += " is-end";
+    }
+    html += '<button type="button" class="'+cls+'" data-cal-date="'+iso+'">'+d+'</button>';
   }
-  const from = document.getElementById("customFromSel").value;
-  const to = document.getElementById("customToSel").value;
-  return { start: from, end: to,
-    label: "Custom "+fmtDateID(from)+" s/d "+fmtDateID(to) };
+  grid.innerHTML = html;
+  grid.querySelectorAll("[data-cal-date]").forEach(function(btn){
+    btn.onclick = function(){ calPick(btn.dataset.calDate); };
+  });
+}
+function openCalendar(mode, opts){
+  calMode = mode;
+  calTarget = (opts && typeof opts.onApply==="function") ? opts : null;
+  let anchor, start, end;
+  if(calTarget){
+    anchor = calTarget.anchor || calTarget.start || todayISO();
+    // v3.3.18: rentang baru yang belum punya mulai HARUS tetap kosong (null),
+    // bukan diisi anchor — kalau diisi anchor, klik pertama malah dianggap
+    // klik kedua (penutup rentang). v3.3.20: klik tidak lagi menutup kalender,
+    // tapi mulai yang salah tetap merusak logika 2 klik, jadi null dipertahankan.
+    start = (mode==="range") ? (calTarget.start || null) : (calTarget.start || anchor);
+    end = (mode==="range") ? (calTarget.end || null) : null;
+  } else if(mode==="single"){ anchor = rekapDay; start = rekapDay; end = null; }
+  else { anchor = customFrom; start = customFrom; end = customTo; }
+  const d = parseISO(anchor) || new Date();
+  calYear = d.getFullYear(); calMonth = d.getMonth();
+  calTmpStart = start;
+  calTmpEnd = end;
+  // v3.3.20: simpan nilai awal untuk Ulangi; belum ada pilihan pending.
+  calInitStart = start;
+  calInitEnd = end;
+  calPicked = false;
+  renderCalendar();
+  document.getElementById("calOverlay").classList.remove("hidden");
+  // v3.3.19: sembunyikan navigasi bawah selama kalender terbuka (lihat CSS
+  // body.cal-open) — dihapus lagi di closeCalendar, satu-satunya jalur tutup.
+  document.body.classList.add("cal-open");
+}
+function closeCalendar(){
+  document.getElementById("calOverlay").classList.add("hidden");
+  document.body.classList.remove("cal-open"); // v3.3.19: kembalikan nav bawah
+  calTarget = null; // tutup tanpa menerapkan = pilihan dibuang
+}
+function calApply(){
+  // v3.3.20: Selesai HANYA menerapkan kalau ada pilihan pending. Dibuka
+  // lalu langsung Selesai = tutup tanpa mengubah nilai.
+  if(!calPicked){ closeCalendar(); return; }
+  if(calTarget){
+    // Pemakai generik (Absen/Riwayat/Edit): serahkan hasil ke onApply.
+    const fn = calTarget.onApply;
+    const s = calTmpStart, e = calTmpEnd;
+    const mode = calMode;
+    closeCalendar(); // juga membersihkan calTarget
+    if(s) fn(s, (mode==="range") ? (e || s) : null);
+    return;
+  }
+  if(calMode==="single"){
+    if(calTmpStart){ rekapDay = calTmpStart; updateHarianUI(); }
+  } else {
+    if(calTmpStart){
+      customFrom = calTmpStart;
+      customTo = calTmpEnd || calTmpStart; // baru 1 klik = rentang 1 hari
+      updateCustomUI();
+    }
+  }
+  closeCalendar();
+}
+/* v3.3.18: label tombol field tanggal Absen + Riwayat (nilai asli di input hidden) */
+function updateFDateUI(){
+  const v = document.getElementById("fDate").value;
+  const btn = document.getElementById("fDateBtn");
+  if(btn) btn.textContent = v ? "📅 "+fmtDayOption(v) : "📅 Pilih tanggal…";
+}
+function updateHFilterUI(){
+  const f = document.getElementById("hFrom").value;
+  const t = document.getElementById("hTo").value;
+  const fb = document.getElementById("hFromBtn");
+  const tb = document.getElementById("hToBtn");
+  if(fb) fb.textContent = f ? "Dari: "+fmtDayOption(f) : "Dari: pilih tanggal…";
+  if(tb) tb.textContent = t ? "Sampai: "+fmtDayOption(t) : "Sampai: pilih tanggal…";
+}
+function openHistoryRangeCalendar(){
+  const f = document.getElementById("hFrom").value;
+  const t = document.getElementById("hTo").value;
+  openCalendar("range", { anchor: f || todayISO(), start: f || null, end: t || null,
+    onApply: function(s, e){
+      document.getElementById("hFrom").value = s || "";
+      document.getElementById("hTo").value = e || "";
+      updateHFilterUI();
+      renderHistory(); // filter langsung diterapkan
+    } });
+}
+function calPick(iso){
+  // v3.3.20: klik tanggal HANYA memilih sementara (pending) — kalender
+  // TETAP TERBUKA, tidak ada auto-apply/auto-tutup. Selesai yang menerapkan.
+  if(calMode==="single"){
+    calTmpStart = iso;
+    calPicked = true;
+    renderCalendar();
+    return;
+  }
+  // Range: klik pertama = mulai, klik kedua = sampai (tukar kalau terbalik).
+  // Kalau rentang sudah lengkap lalu klik lagi (klik ke-3) = MULAI ULANG dari
+  // awal: tanggal yang diklik jadi awal baru, akhir dikosongkan.
+  if(!calTmpStart || (calTmpStart && calTmpEnd)){
+    calTmpStart = iso; calTmpEnd = null;
+    calPicked = true;
+    renderCalendar();
+    return;
+  }
+  calTmpEnd = iso;
+  if(calTmpEnd < calTmpStart){ const tmp = calTmpStart; calTmpStart = calTmpEnd; calTmpEnd = tmp; }
+  calPicked = true;
+  renderCalendar();
 }
 function dateListInRange(from, to){
   const out = [];
@@ -2160,10 +2349,10 @@ function showRekapGuide(){
     "<h2 style='margin:8px 0 4px'>Cara Pakai Rekap</h2>"+
     "<p class='muted' style='margin-top:0'>Rekap &amp; export Excel cuma 4 langkah:</p>"+
     "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
-    "<div class='guide-step'><span>📅</span><div><b>1. Pilih periode</b><br><span class='muted small'>Harian, Mingguan, Bulanan, atau Custom (dari tanggal – sampai tanggal).</span></div></div>"+
+    "<div class='guide-step'><span>📅</span><div><b>1. Pilih periode</b><br><span class='muted small'>Harian atau Custom. Harian: ketuk tanggal, pilih 1 hari di kalender, lalu tekan Selesai. Custom: ketuk tanggal, pilih 2 tanggal di kalender (klik pertama = mulai, klik kedua = sampai), lalu tekan Selesai. Ulangi untuk pilih dari awal.</span></div></div>"+
     "<div class='guide-step'><span>👩‍💼</span><div><b>2. Pilih karyawan</b><br><span class='muted small'>“Semua karyawan”, atau ketuk “Pilih beberapa nama…” lalu centang namanya.</span></div></div>"+
     "<div class='guide-step'><span>👁️</span><div><b>3. Ketuk Tampilkan Rekap</b><br><span class='muted small'>Lihat ringkasan Hadir, Terlambat, Alpa &amp; Izin.</span></div></div>"+
-    "<div class='guide-step'><span>📗</span><div><b>4. Export Excel</b><br><span class='muted small'>File berisi cuma nama yang dipilih tadi.</span></div></div>"+
+    "<div class='guide-step'><span>📗</span><div><b>4. Export Excel</b><br><span class='muted small'>File Excel per minggu (tab Minggu 1, Minggu 2…), nama file = bulan, contoh “Absen Admin Desember”. Tiap tabel hari punya judul sendiri (nama perusahaan, periode hari itu) di atasnya. File tersimpan langsung di folder Download HP.</span></div></div>"+
     "</div>"+
     "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
     "</div>");
@@ -2184,10 +2373,10 @@ function showAbsenGuide(){
     "<h2 style='margin:8px 0 4px'>Cara Absen</h2>"+
     "<p class='muted' style='margin-top:0'>Absen masuk &amp; pulang cuma 4 langkah:</p>"+
     "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
-    "<div class='guide-step'><span>🔍</span><div><b>1. Cari nama karyawan</b><br><span class='muted small'>Ketik namanya, pilih dari daftar. Belum ada? Ketuk “＋ Tambah Karyawan Baru”.</span></div></div>"+
-    "<div class='guide-step'><span>🕐</span><div><b>2. Isi jam masuk saat masuk</b><br><span class='muted small'>Ketuk “Sekarang” untuk jam saat ini. Jam pulang diisi nanti saat pulang.</span></div></div>"+
-    "<div class='guide-step'><span>🏷️</span><div><b>3. Pilih status</b><br><span class='muted small'>Hadir, Izin, Sakit, Cuti, atau Alpa. Lembur (opsional) isi sendiri, contoh 1:30.</span></div></div>"+
-    "<div class='guide-step'><span>💾</span><div><b>4. Ketuk Simpan Absen</b><br><span class='muted small'>Data tersimpan di HP ini, tetap bisa dipakai offline.</span></div></div>"+
+    "<div class='guide-step'><span>🔍</span><div><b>1. Cari nama karyawan</b><br><span class='muted small'>Ketik nama, pilih dari daftar. Tanggal dipilih dari kalender pink, lalu tekan Selesai. Belum ada? Ketuk ＋ Tambah Karyawan Baru.</span></div></div>"+
+    "<div class='guide-step'><span>🕐</span><div><b>2. Isi jam masuk saat masuk</b><br><span class='muted small'>Ketik jam manual (contoh 07:00) atau ketuk “Sekarang”. Jam pulang diisi nanti saat pulang.</span></div></div>"+
+    "<div class='guide-step'><span>🏷️</span><div><b>3. Pilih status</b><br><span class='muted small'>Pilih status saat masuk (Hadir/Izin/Sakit/Cuti/Alpa). Saat pulang, status tidak ditampilkan. Lembur (opsional), contoh 1:30.</span></div></div>"+
+    "<div class='guide-step'><span>💾</span><div><b>4. Ketuk Simpan Absen</b><br><span class='muted small'>Tersimpan di HP ini, bisa offline.</span></div></div>"+
     "</div>"+
     "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
     "</div>");
@@ -2207,10 +2396,10 @@ function showRiwayatGuide(){
     "<h2 style='margin:8px 0 4px'>Cara Pakai Riwayat</h2>"+
     "<p class='muted' style='margin-top:0'>Lihat &amp; betulkan absen lama:</p>"+
     "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
-    "<div class='guide-step'><span>🔍</span><div><b>1. Cari nama atau tanggal</b><br><span class='muted small'>Ketik nama, atau isi Dari–Sampai tanggal, lalu ketuk Tampilkan.</span></div></div>"+
-    "<div class='guide-step'><span>📋</span><div><b>2. Daftar sudah termasuk hari ini</b><br><span class='muted small'>Absen hari ini langsung muncul di daftar bawah.</span></div></div>"+
-    "<div class='guide-step'><span>✏️</span><div><b>3. Edit atau hapus</b><br><span class='muted small'>Ketuk Edit untuk betulkan catatan, Hapus untuk buang yang salah.</span></div></div>"+
-    "<div class='guide-step'><span>↩️</span><div><b>4. Reset untuk lihat semua</b><br><span class='muted small'>Ketuk Reset untuk kembali ke semua catatan.</span></div></div>"+
+    "<div class='guide-step'><span>🔍</span><div><b>1. Cari nama atau tanggal</b><br><span class='muted small'>Cari nama, atau ketuk tanggal (Dari–Sampai) lalu pilih 2 tanggal di kalender pink, lalu tekan Selesai. Ulangi untuk pilih dari awal. Absen untuk besok baru muncul besok.</span></div></div>"+
+    "<div class='guide-step'><span>📋</span><div><b>2. Lihat kartu \"Absen Hari Ini\"</b><br><span class='muted small'>Absen hari ini muncul di kartu di atas (tidak diulang di daftar bawah). Ketuk nama untuk mengedit, tombol 🗑️ untuk menghapus.</span></div></div>"+
+    "<div class='guide-step'><span>✏️</span><div><b>3. Edit atau hapus</b><br><span class='muted small'>Edit untuk betulkan, Hapus untuk buang.</span></div></div>"+
+    "<div class='guide-step'><span>↩️</span><div><b>4. Reset untuk lihat semua</b><br><span class='muted small'>Reset untuk lihat semua lagi.</span></div></div>"+
     "</div>"+
     "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
     "</div>");
@@ -2230,10 +2419,9 @@ function showPengaturanGuide(){
     "<h2 style='margin:8px 0 4px'>Cara Pakai Pengaturan</h2>"+
     "<p class='muted' style='margin-top:0'>Atur karyawan, tema &amp; data:</p>"+
     "<div style='text-align:left;display:grid;gap:10px;margin-top:14px'>"+
-    "<div class='guide-step'><span>👥</span><div><b>1. Tambah karyawan &amp; bagian</b><br><span class='muted small'>Isi nama, pilih bagian, ketuk Tambah. Karyawan bisa dinonaktifkan, bagian bisa diubah namanya.</span></div></div>"+
-    "<div class='guide-step'><span>🎨</span><div><b>2. Ganti tema</b><br><span class='muted small'>Pilih tema doll (Manis, Baddie, Pita…) atau upload gambar sendiri di Dekorasi.</span></div></div>"+
-    "<div class='guide-step'><span>💾</span><div><b>3. Backup data</b><br><span class='muted small'>Ketuk Backup Data (JSON) untuk simpan cadangan; Restore untuk kembalikan.</span></div></div>"+
-    "<div class='guide-step'><span>🔐</span><div><b>4. PIN Admin (opsional)</b><br><span class='muted small'>Atur PIN supaya tidak sembarang orang mengubah data.</span></div></div>"+
+    "<div class='guide-step'><span>👥</span><div><b>1. Tambah karyawan &amp; bagian</b><br><span class='muted small'>Isi nama, pilih bagian, ketuk Tambah. Karyawan bisa dinonaktifkan.</span></div></div>"+
+    "<div class='guide-step'><span>🎨</span><div><b>2. Ganti tema</b><br><span class='muted small'>Pilih tema atau upload gambar sendiri.</span></div></div>"+
+    "<div class='guide-step'><span>💾</span><div><b>3. Backup data</b><br><span class='muted small'>Backup untuk simpan cadangan (file tersimpan di folder Download HP); Restore untuk kembalikan.</span></div></div>"+
     "</div>"+
     "<div class='modal-actions' style='justify-content:center'><button class='btn' id='guideOk' style='min-width:180px'>💖 Mengerti, Mulai!</button></div>"+
     "</div>");
@@ -2457,24 +2645,31 @@ const THICK_TOP = { top:{style:"medium",color:{argb:"FFE58AA8"}}, left:{style:"t
   bottom:{style:"thin",color:{argb:"FFE8D5DC"}}, right:{style:"thin",color:{argb:"FFE8D5DC"}} };
 
 const TITLE_FILL = "A63A5C"; // marun gelap untuk blok judul Excel (v3.3.6: teks putih tebal, 1 baris per item)
-function styleTitleBlock(ws, colCount, periodLabel){
-  const lastCol = ws.getColumn(colCount).letter;
+// v3.3.19: blok judul PER TABEL HARI — merge HANYA selebar tabel ini
+// (startCol..startCol+colCount-1, maks 10 kolom), dipanggil sekali per tabel.
+// Dulu (s.d. v3.3.18) blok ini di-merge selebar SEMUA tabel, jadi file Excel
+// terlihat seperti satu tabel besar, bukan tabel-tabel terpisah (foto Beckk).
+// periodLabel = label periode HARI tabel itu ("Harian dd/mm/yyyy" untuk export
+// Harian, "dd/mm/yyyy" untuk Custom); printedOn = tanggal cetak (sama semua tabel).
+function styleTitleBlock(ws, startCol, colCount, periodLabel, printedOn){
+  const firstCol = ws.getColumn(startCol).letter;
+  const lastCol = ws.getColumn(startCol+colCount-1).letter;
   const company = settings.company || "Perusahaan";
   const rows = [
     { text: company, size: 16 },
     { text: "REKAP ABSENSI KARYAWAN", size: 14 },
     { text: "Periode: "+periodLabel, size: 11 },
-    { text: "Dicetak: "+fmtDateID(todayISO()), size: 11 }
+    { text: "Dicetak: "+(printedOn || fmtDateID(todayISO())), size: 11 }
   ];
-  const totalW = totalColWidth(ws, colCount) || 40;
+  const totalW = tableColWidth(ws, startCol, colCount) || 40;
   rows.forEach(function(r, i){
     const row = ws.getRow(i+1);
     // v3.3.11: tinggi mengikuti bungkus teks — jangan terpotong
     const baseH = i===0 ? 28 : (i===1 ? 24 : 20);
     const lines = Math.max(1, Math.ceil(String(r.text).length / Math.max(10, totalW * 0.85)));
     row.height = baseH * lines;
-    ws.mergeCells("A"+(i+1)+":"+lastCol+(i+1));
-    const c = row.getCell(1);
+    ws.mergeCells(firstCol+(i+1)+":"+lastCol+(i+1));
+    const c = row.getCell(startCol);
     c.value = r.text;
     c.font = { name: "Calibri", size: r.size, bold: true, color: { argb: "FFFFFFFF" } };
     c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
@@ -2527,11 +2722,12 @@ function autoWidths(ws, colCount, minW, maxW){
   }
 }
 /* ---------- BLOK VERTIKAL (v3.3.5: sheet sempit, memanjang ke bawah, ramah HP) ---------- */
-function styleSectionHeader(ws, rowNum, colCount, text){
+// v3.3.19: header seksi PER TABEL — merge hanya selebar tabel ini (startCol..+colCount-1).
+function styleSectionHeader(ws, rowNum, startCol, colCount, text){
   const row = ws.getRow(rowNum);
   row.height = 24;
-  ws.mergeCells("A"+rowNum+":"+ws.getColumn(colCount).letter+rowNum);
-  const c = row.getCell(1);
+  ws.mergeCells(rowNum, startCol, rowNum, startCol+colCount-1);
+  const c = row.getCell(startCol);
   c.value = text;
   c.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
   c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+PINK_HEADER } };
@@ -2541,6 +2737,13 @@ function styleSectionHeader(ws, rowNum, colCount, text){
 function totalColWidth(ws, colCount){
   let w = 0;
   for(let i=1;i<=colCount;i++){ const cw = ws.getColumn(i).width; if(cw) w += cw; }
+  return w || 40;
+}
+// v3.3.19: jumlah lebar kolom SATU tabel (mulai startCol) — untuk hitung bungkus
+// teks blok judul per tabel (dulu totalColWidth selebar semua tabel).
+function tableColWidth(ws, startCol, colCount){
+  let w = 0;
+  for(let i=0;i<colCount;i++){ const cw = ws.getColumn(startCol+i).width; if(cw) w += cw; }
   return w || 40;
 }
 function styleBlockName(ws, rowNum, colCount, text, fill){
@@ -2585,30 +2788,61 @@ function styleLabelValue(ws, rowNum, label, value, opts){
   return row;
 }
 function buildDetailSheet(wb, res){
-  // v3.3.11: HANYA sheet Detail — satu sheet per minggu (Senin–Minggu).
+  // v3.3.17: HANYA sheet Detail — satu sheet per minggu (Senin–Minggu),
+  // nama sheet "Minggu 1", "Minggu 2", dst.
+  // Export MELANJUTKAN minggu: tiap minggu yang bersinggungan dengan periode
+  // diperluas ke minggu kalender penuh Senin–Minggu, jadi export Harian pun
+  // berisi semua tabel hari di minggu itu (Senin di kiri). Rekap di layar
+  // tetap per periode yang dipilih — hanya isi file export yang diperluas.
   // Tiap sheet: tabel harian berdampingan (Senin di kiri) + keterangan di bawah tabel.
   // Sheet Ringkasan & Matriks DIHAPUS (Beck: cukup Detail Harian saja).
-  const inRange = recordsInRange(res.period.start, res.period.end)
-    .filter(function(r){
-      const dept = document.getElementById("rekapDept").value;
-      if(dept && (r.dept||"")!==dept) return false;
-      if(rekapSelectedEmps && rekapSelectedEmps.indexOf(r.empId)<0) return false;
-      return true;
-    })
-    .sort(function(a,b){
-      if(a.date!==b.date) return a.date.localeCompare(b.date);
-      return (a.name||"").localeCompare(b.name||"");
-    });
-  // Kelompokkan record per minggu — hanya minggu yang punya minimal satu record
+  const dept = document.getElementById("rekapDept").value;
+  const recsInWeek = function(mon){
+    // Semua record di minggu kalender penuh (Senin–Minggu), tetap filter
+    // Bagian + karyawan terpilih yang sama seperti sebelumnya.
+    return recordsInRange(mon, addDaysISO(mon, 6))
+      .filter(function(r){
+        if(dept && (r.dept||"")!==dept) return false;
+        if(rekapSelectedEmps && rekapSelectedEmps.indexOf(r.empId)<0) return false;
+        return true;
+      })
+      .sort(function(a,b){
+        if(a.date!==b.date) return a.date.localeCompare(b.date);
+        return (a.name||"").localeCompare(b.name||"");
+      });
+  };
+  // Minggu-minggu yang bersinggungan dengan periode — hanya minggu yang
+  // punya minimal satu record (di dalam periode ATAU di minggu penuhnya)
+  // yang dibuat sheet-nya.
   const byWeek = new Map();
-  inRange.forEach(function(rec){
-    const wi = weekInfoOf(rec.date);
-    if(!byWeek.has(wi.key)) byWeek.set(wi.key, { info: wi, byDate: new Map() });
-    const w = byWeek.get(wi.key);
-    if(!w.byDate.has(rec.date)) w.byDate.set(rec.date, []);
-    w.byDate.get(rec.date).push(rec);
-  });
+  let cur = mondayOf(res.period.start);
+  const lastMon = mondayOf(res.period.end);
+  let guard = 0;
+  while(cur <= lastMon && guard < 400){
+    const wi = weekInfoOf(cur);
+    const recs = recsInWeek(cur);
+    if(recs.length){
+      const byDate = new Map();
+      recs.forEach(function(rec){
+        if(!byDate.has(rec.date)) byDate.set(rec.date, []);
+        byDate.get(rec.date).push(rec);
+      });
+      byWeek.set(wi.key, { info: wi, byDate: byDate });
+    }
+    cur = addDaysISO(cur, 7);
+    guard++;
+  }
   const weeks = Array.from(byWeek.values()).sort(function(a,b){ return a.info.monday.localeCompare(b.info.monday); });
+  // Nama dasar sheet: "Minggu N". Kalau dalam satu file ada dua minggu
+  // bernomor sama tapi bulan berbeda (mis. Minggu 1 Des dan Minggu 1 Jan),
+  // tambahkan bulan singkat HANYA pada minggu-minggu duplikat itu.
+  const countByNo = {};
+  weeks.forEach(function(w){ countByNo[w.info.weekNo] = (countByNo[w.info.weekNo]||0)+1; });
+  const baseName = function(wi){
+    let n = sheetNameForWeek(wi);
+    if(countByNo[wi.weekNo] > 1) n += " "+BULAN_SINGKAT[wi.monthIdx];
+    return n;
+  };
   // Nama sheet harus unik & <=31 karakter (batas Excel)
   const usedNames = {};
   const uniqueName = function(base){
@@ -2619,17 +2853,16 @@ function buildDetailSheet(wb, res){
     usedNames[nm] = true;
     return nm;
   };
-  const singleDay = res.period.start && res.period.start===res.period.end;
   if(!weeks.length){
     // Jaga-jaga: tidak ada record (exportXlsx sudah menolak) — tetap buat 1 sheet
-    const wi = weekInfoOf(todayISO());
+    const wi = weekInfoOf(res.period.start);
     buildDetailWeekSheet(wb, res, { info: wi, byDate: new Map() },
-      uniqueName(singleDay ? sheetNameForDay(res.period.start) : sheetNameForWeek(wi)));
+      uniqueName(baseName(wi)));
     return;
   }
   weeks.forEach(function(w){
     buildDetailWeekSheet(wb, res, w,
-      uniqueName(singleDay ? sheetNameForDay(res.period.start) : sheetNameForWeek(w.info)));
+      uniqueName(baseName(w.info)));
   });
 }
 function buildDetailWeekSheet(wb, res, week, sheetName){
@@ -2638,30 +2871,78 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
   // Jam Pulang | Durasi | Terlambat | Lembur | Catatan) + satu baris per
   // karyawan yang punya record di hari itu. v3.3.13: tanggal jadi kolom
   // PALING KIRI (bukan lagi header di atas tabel) — sesuai template manual Beck.
+  // v3.3.18: tiap tabel berdiri sendiri — ada JUDUL HARI di atas tiap tabel
+  // ("Senin, 07/12/2026") dan sekat 2 kolom ber-fill abu-abu muda antar
+  // tabel, supaya saat layar HP digeser ke kanan, tabel hari itu kelihatan
+  // utuh sebagai satu unit, bukan seperti satu tabel besar yang digabung.
+  // v3.3.19: LENGKAP — blok judul (perusahaan, REKAP…, Periode hari itu,
+  // Dicetak) + "DETAIL ABSEN HARIAN" + keterangan juga diulang PER TABEL,
+  // masing-masing merge maks 10 kolom; sekat abu-abu dari baris 1.
   // Di bawah tabel: keterangan singkat (arti Status, format jam, Durasi, Terlambat, Lembur).
   const byDate = week.byDate;
   const dates = Array.from(byDate.keys()).sort();
   const HEADERS = ["Tanggal","Nama","Status","Bagian","Jam Masuk","Jam Pulang","Durasi","Terlambat","Lembur","Catatan"];
   const TABLE_COLS = HEADERS.length; // 10
-  const SEP = 1; // satu kolom kosong antar tabel
+  const SEP = 2; // v3.3.18: DUA kolom pemisah antar tabel (dulu 1, terlalu sempit)
+  const SEP_FILL = "F2F2F2"; // abu-abu muda — batas antar tabel langsung kelihatan
   const totalCols = dates.length ? (TABLE_COLS * dates.length + SEP * (dates.length - 1)) : TABLE_COLS;
   const ws = wb.addWorksheet(sheetName, {
     properties: { tabColor: { argb: "FFE58AA8" } },
-    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 7 }]
+    views: [{ showGridLines: false, state: "frozen", xSplit: 0, ySplit: 8 }]
   });
   // Lebar kolom per tabel (diulang untuk tiap blok tabel)
   const colWidths = [12, 26, 12, 14, 11, 11, 10, 11, 10, 22];
   for(let t=0; t<dates.length; t++){
     const base = t * (TABLE_COLS + SEP) + 1;
     for(let i=0; i<TABLE_COLS; i++) ws.getColumn(base+i).width = colWidths[i];
-    if(t < dates.length-1) ws.getColumn(base+TABLE_COLS).width = 3; // pemisah
+    if(t < dates.length-1){
+      ws.getColumn(base+TABLE_COLS).width = 4; // pemisah 1 dari 2
+      ws.getColumn(base+TABLE_COLS+1).width = 4; // pemisah 2 dari 2
+    }
   }
   if(!dates.length){
     for(let i=0; i<TABLE_COLS; i++) ws.getColumn(i+1).width = colWidths[i];
   }
-  styleTitleBlock(ws, totalCols, res.period.label);
-  styleSectionHeader(ws, 6, totalCols, "DETAIL ABSEN HARIAN");
-  const HDR_ROW = 7, FIRST_DATA = 8;
+  // v3.3.19: tiap tabel berdiri sendiri SEPENUHNYA — blok judul (perusahaan,
+  // "REKAP ABSENSI KARYAWAN", Periode hari itu, Dicetak) + "DETAIL ABSEN
+  // HARIAN" diulang PER TABEL, masing-masing di-merge hanya selebar 10 kolom
+  // tabel itu. TIDAK ADA lagi judul yang di-merge selebar semua tabel
+  // (v3.3.18 masih merge baris 1–6 selebar totalCols, jadi terlihat satu
+  // tabel besar). Periode per hari memakai pola label yang sama seperti
+  // sebelumnya: "Harian dd/mm/yyyy" untuk export Harian, "dd/mm/yyyy" saja
+  // untuk Custom. Di bawah tabel: keterangan diulang per tabel juga.
+  // Sekat 2 kolom ber-fill abu-abu muda antar tabel, dari baris 1 sampai
+  // baris keterangan terakhir. Header kolom baris 8, data mulai baris 9.
+  const printedOn = fmtDateID(todayISO());
+  const isHarian = (res.period.label || "").indexOf("Harian") === 0;
+  const dayPeriodLabel = function(d){
+    return isHarian ? "Harian "+fmtDateID(d) : fmtDateID(d);
+  };
+  if(!dates.length){
+    // Jaga-jaga (sheet kosong): tetap 1 blok judul selebar 1 tabel (10 kolom).
+    styleTitleBlock(ws, 1, TABLE_COLS, dayPeriodLabel(res.period.start), printedOn);
+    styleSectionHeader(ws, 6, 1, TABLE_COLS, "DETAIL ABSEN HARIAN");
+  }
+  dates.forEach(function(d, ti){
+    const base = ti * (TABLE_COLS + SEP) + 1; // kolom pertama tabel ini (1-based)
+    styleTitleBlock(ws, base, TABLE_COLS, dayPeriodLabel(d), printedOn);
+    styleSectionHeader(ws, 6, base, TABLE_COLS, "DETAIL ABSEN HARIAN");
+  });
+  // v3.3.18: JUDUL PER HARI (baris 7) — merge 10 kolom tiap tabel, teks
+  // "Senin, 07/12/2026" (bold, pink-dark, rata tengah, latar pink pucat).
+  // Header kolom jadi baris 8, data mulai baris 9 (freeze ikut bergeser).
+  const DAY_TITLE_ROW = 7, HDR_ROW = 8, FIRST_DATA = 9;
+  dates.forEach(function(d, ti){
+    const base = ti * (TABLE_COLS + SEP) + 1; // kolom pertama tabel ini (1-based)
+    const row = ws.getRow(DAY_TITLE_ROW);
+    row.height = 22;
+    ws.mergeCells(DAY_TITLE_ROW, base, DAY_TITLE_ROW, base+TABLE_COLS-1);
+    const c = row.getCell(base);
+    c.value = dayNameID(d)+", "+fmtDateID(d);
+    c.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFC75B7A" } };
+    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFADBE7" } };
+    c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+  });
   dates.forEach(function(d, ti){
     const base = ti * (TABLE_COLS + SEP) + 1; // kolom pertama tabel ini (1-based)
     // Header kolom — pink, teks putih tebal, tanpa border
@@ -2714,27 +2995,24 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
       });
     });
   });
-  // Keterangan DI BAWAH tabel — di bawah tabel terpanjang, merge selebar tabel pertama
+  // v3.3.24: blok "Keterangan:" di bawah tabel DIHAPUS (tidak dipakai lagi) —
+  // di semua tabel hari & semua sheet. lr tetap = baris setelah baris data
+  // terakhir (+1 baris kosong), jadi loop sekat di bawah tetap menutup tabel.
   const maxRows = dates.length ? Math.max.apply(null, dates.map(function(d){ return byDate.get(d).length; })) : 0;
   let lr = FIRST_DATA + maxRows + 1; // 1 baris kosong di bawah tabel
-  const legendLines = [
-    "Keterangan:",
-    "Status: Hadir / Terlambat / Izin / Sakit / Cuti / Alpa.",
-    "Jam format 24 jam (mis. 17:30 = 5 sore).",
-    "Durasi = Jam Pulang \u2212 Jam Masuk.",
-    "Terlambat = menit dari jam masuk standar.",
-    "Lembur diisi manual oleh pemakai."
-  ];
-  legendLines.forEach(function(txt, i){
-    const row = ws.getRow(lr);
-    row.height = 20;
-    ws.mergeCells("A"+lr+":J"+lr);
-    const c = row.getCell(1);
-    c.value = txt;
-    c.font = { name: "Calibri", size: 11, bold: i===0, color: { argb: "FF3A2A32" } };
-    c.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-    lr++;
-  });
+  // v3.3.18: isi 2 kolom pemisah antar tabel dengan abu-abu muda (F2F2F2),
+  // supaya batas antar tabel langsung kelihatan saat layar HP digeser ke kanan.
+  // v3.3.19: sekat DIPERPANJANG dari baris 1 (judul perusahaan) sampai baris
+  // data terakhir — dulu baru mulai baris 7, jadi blok judul masih
+  // terlihat menyatu. Kolom pemisah setelah tabel t: base(t)+10 dan base(t)+11.
+  for(let t=0; t<dates.length-1; t++){
+    const sepBase = (t+1) * (TABLE_COLS + SEP) - SEP + 1;
+    for(let s=0; s<SEP; s++){
+      for(let rr=1; rr<lr; rr++){
+        ws.getRow(rr).getCell(sepBase+s).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF"+SEP_FILL } };
+      }
+    }
+  }
   setupSheetPrint(ws, HDR_ROW, ws.getColumn(totalCols).letter);
   return ws;
 }
@@ -2742,15 +3020,15 @@ function buildDetailWeekSheet(wb, res, week, sheetName){
 let exportFileNameManual = false; // true kalau user sudah mengetik sendiri di input nama file
 let lastExportPeriodKey = null;
 
-function fmtDateFile(iso){
-  const d = parseISO(iso); if(!d) return "";
-  return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear();
-}
+/* v3.3.17: nama file otomatis = bulan berjalan dari periode, mis. "Absen Admin Desember".
+   Tanpa tanggal, tanpa tahun, tanpa "-". Nama manual (ketikan user) tetap
+   dipakai sampai periode berubah — lihat onRekapPeriodChanged(). */
 function autoExportFileName(){
   const p = getRekapPeriod();
-  if(!p || !p.start || !p.end) return "Absen Admin";
-  if(p.start===p.end) return "Absen Admin - "+fmtDateFile(p.start); // Harian: 1 tanggal saja
-  return "Absen Admin - "+fmtDateFile(p.start)+" - "+fmtDateFile(p.end);
+  if(!p || !p.start) return "Absen Admin";
+  const d = parseISO(p.start);
+  if(!d) return "Absen Admin";
+  return "Absen Admin "+BULAN_ID[d.getMonth()];
 }
 function exportPeriodKey(){
   const p = getRekapPeriod();
@@ -2804,9 +3082,15 @@ async function exportXlsx(){
     buildDetailSheet(wb, res); // v3.3.11: hanya sheet Detail (satu per minggu)
     const buf = await wb.xlsx.writeBuffer();
     const fname = currentExportFileName("xlsx");
-    downloadBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fname);
-    statusEl.textContent = "✅ Excel diunduh: "+fname;
-    toast("✅ Excel berhasil diunduh.");
+    try{ /* v3.3.23: sukses HANYA bila saveFile berhasil; gagal simpan bukan gagal
+      buat Excel — jangan fallback ke CSV. */
+      const msg = await saveFile(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fname);
+      statusEl.textContent = "✅ "+msg;
+      toast("✅ "+msg);
+    }catch(saveErr){
+      statusEl.textContent = "⚠️ Gagal menyimpan: "+saveErr.message;
+      toast("⚠️ Gagal menyimpan: "+saveErr.message);
+    }
   }catch(e){
     console.error(e);
     statusEl.textContent = "⚠️ Excel gagal — dibuat CSV saja.";
@@ -2820,7 +3104,7 @@ function csvEscape(v){
   const s = String(v==null?"":v);
   return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
 }
-function exportCsv(){
+async function exportCsv(){ /* v3.3.23: async — menunggu saveFile. */
   if(!rekapCache){ toast("⚠️ Tampilkan rekap dulu sebelum export."); return; }
   const res = rekapCache;
   if(!res.hasAnyRecord){ toast("⚠️ Tidak ada data di periode ini."); return; }
@@ -2832,9 +3116,14 @@ function exportCsv(){
   });
   const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const fname = currentExportFileName("csv");
-  downloadBlob(blob, fname);
-  document.getElementById("exportStatus").textContent = "✅ CSV diunduh: "+fname;
-  toast("✅ CSV berhasil diunduh.");
+  try{ /* v3.3.23: sukses HANYA bila saveFile berhasil. */
+    const msg = await saveFile(blob, fname);
+    document.getElementById("exportStatus").textContent = "✅ "+msg;
+    toast("✅ "+msg);
+  }catch(e){
+    document.getElementById("exportStatus").textContent = "⚠️ Gagal menyimpan: "+e.message;
+    toast("⚠️ Gagal menyimpan: "+e.message);
+  }
 }
 function exportPdf(){
   if(!rekapCache){ toast("⚠️ Tampilkan rekap dulu sebelum cetak."); return; }
@@ -2857,16 +3146,11 @@ function renderSettings(){
   document.getElementById("sIgnoreHoliday").checked = !!settings.ignoreHoliday;
   document.getElementById("sHolidays").value = (settings.holidays||[]).join("\n");
   document.getElementById("sDark").checked = (settings.theme === "dark");
-  document.getElementById("pinStatus").textContent = settings.pinHash
-    ? "PIN aktif — edit & hapus dilindungi."
-    : "PIN belum diatur.";
   renderEmpList();
   renderDeptList();
   renderDecorSettings();
 }
 async function saveRules(){
-  const okPin = await requirePinIfSet("Ubah Pengaturan");
-  if(!okPin) return;
   const ss = document.getElementById("sStdStart").value;
   if(ss) settings.standardStart = ss;
   const tol = parseInt(document.getElementById("sTolerance").value, 10);
@@ -2881,7 +3165,7 @@ async function saveRules(){
 }
 
 /* ---------- BACKUP & RESTORE ---------- */
-function doBackup(){
+async function doBackup(){ /* v3.3.23: async — menunggu saveFile. */
   const data = {
     app: "Absensi Karyawan Pabrik",
     version: 1,
@@ -2891,13 +3175,15 @@ function doBackup(){
     settings: settings
   };
   const fname = "Backup_Absensi_"+todayISO()+".json";
-  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), fname);
-  toast("✅ Backup berhasil diunduh: "+fname);
+  try{ /* v3.3.23: sukses HANYA bila saveFile berhasil. */
+    const msg = await saveFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), fname);
+    toast("✅ "+msg);
+  }catch(e){
+    toast("⚠️ Gagal menyimpan: "+e.message);
+  }
 }
 async function doRestore(file){
   if(!file) return;
-  const okPin = await requirePinIfSet("Restore Data");
-  if(!okPin) return;
   const text = await file.text();
   let data;
   try{ data = JSON.parse(text); }
@@ -2915,6 +3201,8 @@ async function doRestore(file){
   if(data.settings && typeof data.settings === "object"){
     settings = Object.assign(defaultSettings(), data.settings);
     settings.decor = Object.assign(defaultSettings().decor, data.settings.decor || {});
+    cleanSettings(); // v3.3.16: PIN dihapus
+    settings.decor.position = "background"; settings.decor.size = 100; settings.decor.opacity = 85; // v3.3.16: default tetap
   }
   saveEmployees(); saveRecords(); saveSettings();
   applyTheme();
@@ -2923,8 +3211,6 @@ async function doRestore(file){
   toast("✅ Restore selesai: "+employees.length+" karyawan, "+records.length+" absen.");
 }
 async function resetAll(){
-  const okPin = await requirePinIfSet("Hapus Semua Data");
-  if(!okPin) return;
   const ok = await confirmModal("Hapus SEMUA Data?",
     "Semua karyawan, absen, dan pengaturan akan dihapus permanen dari perangkat ini.<br><b>Backup dulu</b> kalau data masih dibutuhkan.",
     "Ya, Hapus Semua", true);
@@ -3034,7 +3320,7 @@ function applyPresetTheme(id){
     const t = PRESET_THEMES.find(function(x){ return x.id===id; });
     settings.decor.activeId = id;
     settings.decor.size = 100;
-    settings.decor.opacity = 95;
+    settings.decor.opacity = 85;
     toast("✅ Tema \"" + (t ? t.name : "") + "\" diterapkan.");
   }
   saveSettings();
@@ -3045,9 +3331,9 @@ function applyPresetTheme(id){
 function applyDecor(){
   const img = currentDecorImage();
   renderDollViews();
-  const pos = settings.decor.position;
-  const size = settings.decor.size || 100;
-  const op = (settings.decor.opacity==null ? 85 : settings.decor.opacity) / 100;
+  // v3.3.16: dekorasi memakai default tetap (background, 100%, 85%).
+  const size = 100;
+  const op = 0.85;
   const bg = document.getElementById("decorBg");
   const splashImg = document.getElementById("splashImg");
   bg.style.backgroundImage = ""; bg.style.opacity = "";
@@ -3061,29 +3347,16 @@ function applyDecor(){
     return;
   }
   const url = img.dataUrl;
-  if(pos==="background"){
-    bg.style.backgroundImage = "url('"+url+"')";
-    bg.style.opacity = String(op);
-    bg.style.backgroundSize = size+"% auto";
-  } else if(pos==="splash"){
-    if(splashImg){ splashImg.src = url; splashImg.classList.remove("hidden"); splashImg.style.opacity = String(op); }
-  } else if(pos==="empty"){
-    document.querySelectorAll(".empty-illustration").forEach(function(el){
-      el.innerHTML = '<img src="'+url+'" style="max-width:180px;max-height:180px;object-fit:contain;opacity:'+op+'">';
-    });
-    return;
-  }
+  bg.style.backgroundImage = "url('"+url+"')";
+  bg.style.opacity = String(op);
+  bg.style.backgroundSize = size+"% auto";
   document.querySelectorAll(".empty-illustration").forEach(function(el){ el.innerHTML = PLACEHOLDER_SVG; });
 }
 function applyDecorToEmpty(el){
-  const img = currentDecorImage();
+  // v3.3.16: posisi dekorasi selalu "background" — halaman kosong memakai placeholder bawaan.
   const box = el.querySelector(".empty-illustration");
   if(!box) return;
-  if(settings.decor.position==="empty" && img){
-    box.innerHTML = '<img src="'+img.dataUrl+'" style="max-width:180px;max-height:180px;object-fit:contain;opacity:'+((settings.decor.opacity||85)/100)+'">';
-  } else {
-    box.innerHTML = PLACEHOLDER_SVG;
-  }
+  box.innerHTML = PLACEHOLDER_SVG;
 }
 /* ---------- v3 — TAMPILAN DOLL DI DALAM LAYAR ---------- */
 function placeholderDataUri(){
@@ -3136,7 +3409,7 @@ function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
     '<div class="success-check">✓</div></div>'+
     '<div class="cute-divider">♡ 🎀 ♡</div>'+
     '<h2 class="font-script success-title">Absensi Berhasil!</h2>'+
-    '<p class="muted">Terima kasih sudah absen hari ini</p>'+
+    '<p class="muted">Absen tersimpan.</p>'+
     '<div class="success-info">'+
     '<div>📅 <b>'+esc(fmtDateID(dateISO))+'</b> • '+esc(dayNameID(dateISO))+'</div>'+
     '<div>🕐 <b>'+jam+'</b></div>'+
@@ -3149,14 +3422,8 @@ function showSuccessModal(empName, dateISO, inTime, outTime, statusLabel){
 function renderDecorSettings(){
   renderPresetThemes();
   const d = settings.decor;
-  // Pengaman: posisi lama yang sudah dihapus ("header"/"corner") → kembalikan ke "background"
-  if(["background","splash","empty"].indexOf(d.position)<0) d.position = "background";
-  document.getElementById("decorPos").value = d.position;
-  cselSync(document.getElementById("decorPos"));
-  document.getElementById("decorSize").value = d.size;
-  document.getElementById("decorSizeVal").textContent = d.size+"%";
-  document.getElementById("decorOpacity").value = d.opacity;
-  document.getElementById("decorOpacityVal").textContent = d.opacity+"%";
+  // v3.3.16: dekorasi memakai default tetap (background, 100%, 85%).
+  d.position = "background"; d.size = 100; d.opacity = 85;
   document.getElementById("decorRotate").checked = !!d.rotate;
   document.getElementById("decorInterval").value = d.interval;
   const thumbs = document.getElementById("decorThumbs");
@@ -3361,19 +3628,28 @@ function bindEvents(){
       c.classList.add("on"); formStatus = c.dataset.status; updateTimeFields();
     };
   });
-  fillTimeSelects(document.getElementById("fInH"), document.getElementById("fInM"));
-  fillTimeSelects(document.getElementById("fOutH"), document.getElementById("fOutM"));
+  initTimeInputs(document.getElementById("fInH"), document.getElementById("fInM"));
+  initTimeInputs(document.getElementById("fOutH"), document.getElementById("fOutM"));
   document.querySelectorAll(".btn-now").forEach(function(b){
     b.onclick = function(){
-      const t = b.dataset.target; // "fIn" atau "fOut" → isi pasangan dropdown jam+menit
-      setTimeSelects(document.getElementById(t+"H"), document.getElementById(t+"M"), nowTime());
+      const t = b.dataset.target; // "fIn" atau "fOut" → isi pasangan input jam+menit
+      setTimeInputs(document.getElementById(t+"H"), document.getElementById(t+"M"), nowTime());
       updateDurPreview();
     };
   });
   ["fInH","fInM","fOutH","fOutM"].forEach(function(id){
-    document.getElementById(id).addEventListener("change", updateDurPreview);
+    document.getElementById(id).addEventListener("input", updateDurPreview);
   });
-  document.getElementById("fDate").addEventListener("change", updateTimeFields);
+  // v3.3.18: tanggal Absen pakai kalender pink (bukan picker std)
+  document.getElementById("fDateBtn").onclick = function(){
+    openCalendar("single", { anchor: document.getElementById("fDate").value || todayISO(),
+      start: document.getElementById("fDate").value || todayISO(),
+      onApply: function(iso){
+        document.getElementById("fDate").value = iso;
+        updateFDateUI();
+        updateTimeFields();
+      } });
+  };
   document.getElementById("fEmp").addEventListener("change", updateFormModeUI);
   /* v3.3.9: semua 4 kartu dashboard bisa diketuk → daftar nama → aksi */
   document.getElementById("dashHadirCard").addEventListener("click", showHadirHariIni);
@@ -3407,95 +3683,69 @@ function bindEvents(){
       }
     };
   };
-  // Riwayat
+  // Riwayat — tanggal Dari/Sampai pakai kalender pink (rentang 2 klik, v3.3.20: terapkan pakai Selesai)
+  document.getElementById("hFromBtn").onclick = openHistoryRangeCalendar;
+  document.getElementById("hToBtn").onclick = openHistoryRangeCalendar;
   document.getElementById("btnHFilter").onclick = renderHistory;
   document.getElementById("btnHReset").onclick = function(){
     document.getElementById("hName").value = "";
     document.getElementById("hFrom").value = "";
     document.getElementById("hTo").value = "";
+    updateHFilterUI();
     renderHistory();
   };
   document.getElementById("btnEmptyGoAbsen").onclick = function(){ showPage("absen"); };
-  // Rekap — tab periode
+  // Rekap — tab periode (v3.3.17: hanya Harian + Custom)
   document.querySelectorAll("#periodTabs button").forEach(function(b){
     b.onclick = function(){
       document.querySelectorAll("#periodTabs button").forEach(function(x){ x.classList.remove("on"); });
       b.classList.add("on");
       rekapTab = b.dataset.tab;
       document.getElementById("tab-harian").classList.toggle("hidden", rekapTab!=="harian");
-      document.getElementById("tab-mingguan").classList.toggle("hidden", rekapTab!=="mingguan");
-      document.getElementById("tab-bulanan").classList.toggle("hidden", rekapTab!=="bulanan");
       document.getElementById("tab-custom").classList.toggle("hidden", rekapTab!=="custom");
       onRekapPeriodChanged();
     };
   });
-  document.getElementById("weekPrev").onclick = function(){
-    rekapWeekStart = addDaysISO(rekapWeekStart, -7);
-    buildWeekOptions();
-    updateWeekLabel();
-  };
-  document.getElementById("weekNext").onclick = function(){
-    rekapWeekStart = addDaysISO(rekapWeekStart, 7);
-    buildWeekOptions();
-    updateWeekLabel();
-  };
-  document.getElementById("weekSel").addEventListener("change", function(e){
-    rekapWeekStart = mondayOf(e.target.value || todayISO());
-    buildWeekOptions();
-    updateWeekLabel();
-  });
-  document.getElementById("btnWeekThis").onclick = function(){
-    rekapWeekStart = mondayOf(todayISO());
-    buildWeekOptions();
-    updateWeekLabel();
-  };
-  document.getElementById("btnWeekLast").onclick = function(){
-    rekapWeekStart = mondayOf(addDaysISO(todayISO(), -7));
-    buildWeekOptions();
-    updateWeekLabel();
-  };
-  // Tab Harian (v3.3.14) — pilih satu hari
+  // Tab Harian — geser hari (kalender dibuka lewat tombol tanggal)
   document.getElementById("dayPrev").onclick = function(){
     rekapDay = addDaysISO(rekapDay, -1);
-    buildDayOptions();
-    updateDayLabel();
+    updateHarianUI();
   };
   document.getElementById("dayNext").onclick = function(){
     rekapDay = addDaysISO(rekapDay, 1);
-    buildDayOptions();
-    updateDayLabel();
+    updateHarianUI();
   };
-  document.getElementById("daySel").addEventListener("change", function(e){
-    rekapDay = e.target.value || todayISO();
-    buildDayOptions();
-    updateDayLabel();
-  });
   document.getElementById("btnDayToday").onclick = function(){
     rekapDay = todayISO();
-    buildDayOptions();
-    updateDayLabel();
+    updateHarianUI();
   };
-  document.getElementById("btnMonthThis").onclick = function(){
-    const n = new Date();
-    document.getElementById("monthSel").value = String(n.getMonth());
-    document.getElementById("yearSel").value = String(n.getFullYear());
-    cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
-    onRekapPeriodChanged();
+  document.getElementById("dayFieldBtn").onclick = function(){ openCalendar("single"); };
+  document.getElementById("customFromBtn").onclick = function(){ openCalendar("range"); };
+  document.getElementById("customToBtn").onclick = function(){ openCalendar("range"); };
+  // Kalender Rekap
+  document.getElementById("calPrev").onclick = function(){
+    calMonth--; if(calMonth<0){ calMonth = 11; calYear--; }
+    renderCalendar();
   };
-  document.getElementById("btnMonthLast").onclick = function(){
-    const n = new Date();
-    n.setMonth(n.getMonth()-1);
-    document.getElementById("monthSel").value = String(n.getMonth());
-    document.getElementById("yearSel").value = String(n.getFullYear());
-    cselSync(document.getElementById("monthSel")); cselSync(document.getElementById("yearSel"));
-    onRekapPeriodChanged();
+  document.getElementById("calNext").onclick = function(){
+    calMonth++; if(calMonth>11){ calMonth = 0; calYear++; }
+    renderCalendar();
+  };
+  document.getElementById("calReset").onclick = function(){
+    // v3.3.20 Ulangi: pilihan pending kembali ke nilai awal saat kalender
+    // dibuka (calInitStart/calInitEnd), kalender TETAP TERBUKA supaya bisa
+    // pilih lagi. Selesai sesudah Ulangi = tidak mengubah nilai.
+    calTmpStart = calInitStart;
+    calTmpEnd = calInitEnd;
+    calPicked = false;
+    renderCalendar();
+  };
+  document.getElementById("calDone").onclick = function(){ calApply(); };
+  document.getElementById("calOverlay").onclick = function(e){
+    if(e.target===this) closeCalendar(); // ketuk luar kalender = tutup tanpa mengubah
   };
   document.getElementById("btnPreview").onclick = renderRekapPreview;
   document.getElementById("exportFileName").addEventListener("input", function(){ exportFileNameManual = true; });
-  document.getElementById("monthSel").addEventListener("change", onRekapPeriodChanged);
-  document.getElementById("yearSel").addEventListener("change", onRekapPeriodChanged);
-  document.getElementById("customFromSel").addEventListener("change", onRekapPeriodChanged);
-  document.getElementById("customToSel").addEventListener("change", onRekapPeriodChanged);
   document.getElementById("btnRekapGuide").onclick = function(){ showRekapGuide(); };
   document.getElementById("btnAbsenGuide").onclick = function(){ showAbsenGuide(); };
   document.getElementById("btnRiwayatGuide").onclick = function(){ showRiwayatGuide(); };
@@ -3506,8 +3756,6 @@ function bindEvents(){
   document.getElementById("btnShareWa").onclick = shareWhatsApp;
   // Pengaturan
   document.getElementById("btnSaveCompany").onclick = async function(){
-    const okPin = await requirePinIfSet("Ubah Pengaturan");
-    if(!okPin) return;
     settings.company = document.getElementById("sCompany").value.trim() || "PT Maju Bersama";
     saveSettings();
     document.getElementById("companyTitle").textContent = settings.company;
@@ -3542,24 +3790,6 @@ function bindEvents(){
   document.getElementById("btnClearSample").onclick = function(){
     clearSample();
   };
-  document.getElementById("btnSetPin").onclick = function(){
-    const pin = document.getElementById("pinNew").value.trim();
-    if(!/^\d{4,6}$/.test(pin)){ toast("⚠️ PIN harus 4–6 digit angka."); return; }
-    settings.pinHash = hashPIN(pin);
-    saveSettings();
-    document.getElementById("pinNew").value = "";
-    renderSettings();
-    toast("✅ PIN admin diatur.");
-  };
-  document.getElementById("btnClearPin").onclick = async function(){
-    if(!settings.pinHash){ toast("PIN belum diatur."); return; }
-    const ok = await askPinModal("Hapus PIN Admin");
-    if(!ok) return;
-    settings.pinHash = "";
-    saveSettings();
-    renderSettings();
-    toast("✅ PIN admin dihapus.");
-  };
   document.getElementById("sDark").addEventListener("change", function(e){
     settings.theme = e.target.checked ? "dark" : "light";
     saveSettings();
@@ -3572,20 +3802,6 @@ function bindEvents(){
     if(st) st.textContent = n>0 ? n+" file dipilih — mengunggah…" : "Belum ada file dipilih.";
     handleDecorUpload(e.target.files);
     e.target.value = "";
-  });
-  document.getElementById("decorPos").addEventListener("change", function(e){
-    settings.decor.position = e.target.value;
-    saveSettings(); applyDecor();
-  });
-  document.getElementById("decorSize").addEventListener("input", function(e){
-    settings.decor.size = +e.target.value;
-    document.getElementById("decorSizeVal").textContent = e.target.value+"%";
-    saveSettings(); applyDecor();
-  });
-  document.getElementById("decorOpacity").addEventListener("input", function(e){
-    settings.decor.opacity = +e.target.value;
-    document.getElementById("decorOpacityVal").textContent = e.target.value+"%";
-    saveSettings(); applyDecor();
   });
   document.getElementById("decorRotate").addEventListener("change", function(e){
     settings.decor.rotate = e.target.checked;
@@ -3616,6 +3832,8 @@ async function init(){
   document.getElementById("todayLine").textContent =
     HARI_ID[t.getDay()]+", "+pad(t.getDate())+" "+BULAN_ID[t.getMonth()]+" "+t.getFullYear();
   document.getElementById("fDate").value = todayISO();
+  updateFDateUI();
+  updateHFilterUI();
   applyTheme();
   fillEmployeeSelect("");
   updateTimeFields();
@@ -3631,7 +3849,7 @@ async function init(){
     settings.decor.activeId = "preset-tema-1";
     settings.decor.position = "background";
     settings.decor.size = 100;
-    settings.decor.opacity = 95;
+    settings.decor.opacity = 85;
     saveSettings();
   }
   renderDecorSettings();
@@ -3641,13 +3859,7 @@ async function init(){
   const sli = document.getElementById("splashLoadingImg");
   const sTitle = sp ? sp.querySelector(".splash-title") : null;
   const sText = document.getElementById("splashLoadingText");
-  if(settings.decor.position==="splash" && currentDecorImage()){
-    const si = document.getElementById("splashImg");
-    si.src = currentDecorImage().dataUrl;
-    si.classList.remove("hidden");
-    si.style.opacity = String((settings.decor.opacity||85)/100);
-    if(sli) sli.classList.add("hidden");
-  } else if(sli){
+  if(sli){
     sli.onerror = function(){
       sli.classList.add("hidden");
       if(sTitle) sTitle.classList.remove("hidden");
@@ -3662,7 +3874,6 @@ async function init(){
   // v3.3.15: panduan Absen tampil 1x saat pertama buka app (setelah splash hilang)
   setTimeout(function(){ maybeShowAbsenGuide(); }, 2000);
   // Seed minggu rekap
-  rekapWeekStart = mondayOf(todayISO());
   initRekapDefaults();
   // v3.3.7: ganti semua <select> bawaan dengan dropdown kustom Barbie
   enhanceAllSelects(document);
